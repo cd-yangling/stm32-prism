@@ -45,6 +45,8 @@
 #include "pal/uart.h"
 #include "dev/sensor/lc307.h"
 #include "dev/sensor/stp23l.h"
+#include "pal/usbh.h"
+#include "dev/rc/gamepad_usb.h"
 #include "die.h"
 
 static int brd_devices_init(void)
@@ -198,6 +200,7 @@ int main(void)
 }
 #endif
 
+#if 0
 static unsigned int oflow_cnt;
 static unsigned int laser_cnt;
 static unsigned int stat_deadline;
@@ -306,5 +309,50 @@ int main(void)
 			oflow_cnt = 0u;
 			laser_cnt = 0u;
 		}
+	}
+}
+#endif
+
+static uint32_t t_print_prev;
+
+int main(void)
+{
+	if (brd_devices_init())
+		die();
+
+#if defined(CONFIG_USBH_OTG_FS)
+	gamepad_usb_init(board.usbh);
+	usbh_bus_start(board.usbh);
+#endif
+
+	pin_configure(board.buzzer);
+	pin_set(board.buzzer, 1);
+	delay_ms(200);
+	pin_set(board.buzzer, 0);
+
+	printf("wheeltec f570 usbh gamepad up\r\n");
+
+	for (;;)
+	{
+#if defined(CONFIG_USBH_OTG_FS)
+		usbh_bus_poll(board.usbh);
+#endif
+		delay_us(1000);
+
+		uint32_t t = tick_get();
+
+		if (0 == tick_expired(t_print_prev))
+		{
+			continue;
+		}
+
+		t_print_prev = t + 100u;
+
+#if defined(CONFIG_USBH_OTG_FS)
+		struct gamepad_usb_dat d = gamepad_usb_get();
+
+		printf("st=%u lx=%u ly=%u rx=%u ry=%u k=%04x\r\n",
+			usbh_bus_state_get(board.usbh), d.lx, d.ly, d.rx, d.ry, d.keys);
+#endif
 	}
 }

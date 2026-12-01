@@ -44,6 +44,7 @@
 #include "subsys/tty.h"
 #include "dev/sensor/lc307.h"
 #include "dev/sensor/stp23l.h"
+#include "pal/usbh.h"
 #include "board.h"
 
 #define	BOARD_C
@@ -238,6 +239,27 @@ static struct stp23l laser_sen =
 #define	BOARD_LASER	(NULL)
 #endif
 
+#if defined(CONFIG_USBH_OTG_FS)
+PIN_DESC(usb_dm, gpioa, 11, PIN_ALT | PIN_MUX(10) | PIN_SPEED_VERY_HIGH);
+PIN_DESC(usb_dp, gpioa, 12, PIN_ALT | PIN_MUX(10) | PIN_SPEED_VERY_HIGH);
+
+static const struct usbh_pins usb_pins =
+{
+	&usb_dm,
+	&usb_dp,
+};
+#define	BOARD_USBH	(&usb_otg_fs)
+#else
+#define	BOARD_USBH	(NULL)
+#endif
+
+static void brd_usb_init(void)
+{
+#if defined(CONFIG_USBH_OTG_FS)
+	usbh_bus_init(&usb_otg_fs, &usb_pins);
+#endif
+}
+
 static void brd_uart_init(void)
 {
 #if defined(CONFIG_USART1)
@@ -351,6 +373,7 @@ const struct board board =
 	.console	= BOARD_CONSOLE,
 	.oflow		= BOARD_OFLOW,
 	.laser		= BOARD_LASER,
+	.usbh		= BOARD_USBH,
 };
 
 void brd_init(void)
@@ -358,4 +381,5 @@ void brd_init(void)
 	brd_led_init();
 	brd_uart_init();
 	brd_i2c_init();
+	brd_usb_init();
 }

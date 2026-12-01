@@ -54,11 +54,11 @@ SELF_C = $(wildcard $(NEXUS)/*.c $(NEXUS)/pal/*.c \
                    $(NEXUS)/dev/*.c $(NEXUS)/subsys/*.c $(NEXUS)/lib/gadget/*.c \
                    $(CSER)/*.c $(CSER)/drv/*.c) \
          $(LIBC_C)
-C_SOURCES   = $(SYSTEM_SRC) $(DRV_C) $(PROJ_SRC) $(SELF_C)
+C_SOURCES   = $(SYSTEM_SRC) $(DRV_C) $(PROJ_SRC) $(SELF_C) $(MW_SRC)
 ASM_SOURCES = $(STARTUP_SRC)
 
 INCLUDES    = -I$(CURDIR) -I$(NEXUS) -I$(CSER) $(LIBC_INC) \
-	-I$(DRV_INC) -I$(DEV_INC) -I$(CMSIS_INC) -I$(BUILD_DIR)
+	-I$(DRV_INC) -I$(DEV_INC) -I$(CMSIS_INC) -I$(BUILD_DIR) $(MW_INC)
 VIMDB_DIRS  = $(NEXUS) $(CSER) $(CMSIS_INC) $(DEV_INC) $(DRV_INC) $(DRV_SRC)
 
 include $(ROOT)/build/toolchain.mk

@@ -55,6 +55,9 @@ extern "C" {
 #ifdef HAL_CORTEX_MODULE_ENABLED
 #include "stm32f4xx_hal_cortex.h"
 #endif
+#ifdef HAL_HCD_MODULE_ENABLED
+#include "stm32f4xx_hal_hcd.h"
+#endif
 
 #ifdef __cplusplus
 }

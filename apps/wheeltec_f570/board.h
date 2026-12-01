@@ -41,6 +41,7 @@ struct sensor;
 struct tty;
 struct lc307;
 struct stp23l;
+struct usbh_bus;
 
 struct board
 {
@@ -52,6 +53,7 @@ struct board
 	struct tty				*console;
 	struct lc307			*oflow;
 	struct stp23l			*laser;
+	const struct usbh_bus	*usbh;
 };
 
 extern const struct board board;

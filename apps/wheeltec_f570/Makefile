@@ -8,10 +8,13 @@ BOARD_CONF+= -DCONFIG_UART5 -DCONFIG_UART5_DMA_RX
 BOARD_CONF+= -DCONFIG_ADC1 -DCONFIG_VOLTAGE_DIVIDER
 BOARD_CONF+= -DCONFIG_I2C1 -DCONFIG_ICM20948
 BOARD_CONF+= -DCONFIG_ICM20948_MAGN
-USE_LL     = dma
+BOARD_CONF+= -DCONFIG_USBH_OTG_FS
+#BOARD_CONF+= -DCONFIG_USBH_DEBUG
 PROJ_SRC   = main.c board.c
 PROJ_SRC  += lib/deframer.c
+PROJ_SRC  += lib/gamepad_decode.c
 PROJ_SRC  += dev/strm_deframer.c
 PROJ_SRC  += dev/sensor/lc307.c
 PROJ_SRC  += dev/sensor/stp23l.c
+PROJ_SRC  += dev/rc/gamepad_usb.c
 include ../../build/entry.mk

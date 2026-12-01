@@ -113,6 +113,18 @@
 #define	IRQ_PRIO_UART10		IRQ_PRIO_UART
 #endif
 
+#ifndef	IRQ_PRIO_OTG
+#define	IRQ_PRIO_OTG		0u
+#endif
+
+#ifndef	IRQ_PRIO_USB_OTG_FS
+#define	IRQ_PRIO_USB_OTG_FS	IRQ_PRIO_OTG
+#endif
+
+#ifndef	IRQ_PRIO_USB_OTG_HS
+#define	IRQ_PRIO_USB_OTG_HS	IRQ_PRIO_OTG
+#endif
+
 static inline unsigned int irq_lock(void)
 {
 	unsigned int key;

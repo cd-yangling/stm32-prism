@@ -43,6 +43,7 @@ struct i2c_bus;
 struct uart_port;
 struct pin_port;
 struct adc_dev;
+struct usbh_bus;
 
 #if defined(CONFIG_I2C1)
 extern const struct i2c_bus i2c1;
@@ -92,6 +93,12 @@ extern const struct adc_dev adc2;
 #endif
 #if defined(CONFIG_ADC3)
 extern const struct adc_dev adc3;
+#endif
+#if defined(CONFIG_USBH_OTG_FS)
+extern const struct usbh_bus usb_otg_fs;
+#endif
+#if defined(CONFIG_USBH_OTG_HS)
+extern const struct usbh_bus usb_otg_hs;
 #endif
 
 #if defined(GPIOA_PINS) && (0 != GPIOA_PINS)

@@ -15,5 +15,5 @@ endif
 # BOARD → CHIP → CHIP_SERIES
 include $(ROOT)/build/boards/$(BOARD).mk
 include $(ROOT)/build/chips/$(CHIP).mk
-include $(ROOT)/build/series/$(CHIP_SERIES).mk
 include $(ROOT)/build/derive.mk
+include $(ROOT)/build/series/$(CHIP_SERIES).mk
