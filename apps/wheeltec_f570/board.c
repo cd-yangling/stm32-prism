@@ -239,6 +239,64 @@ static struct stp23l laser_sen =
 #define	BOARD_LASER	(NULL)
 #endif
 
+#if defined(CONFIG_UART4)
+PIN_DESC(uart4_tx, gpioc, 10, PIN_ALT | PIN_MUX(8) | PIN_SPEED_VERY_HIGH);
+PIN_DESC(uart4_rx, gpioc, 11, PIN_ALT | PIN_MUX(8));
+static const struct uart_pins uart4_pins =
+{
+	.tx			= &uart4_tx,
+	.rx			= &uart4_rx,
+};
+static const struct uart_config bt_cfg =
+{
+	.baud		= 230400,
+	.data_bits	= 8,
+	.parity		= 0,
+	.stop_bits	= 1,
+};
+static const struct uart_dev bt_dev =
+{
+	.port		= &uart4,
+	.cfg		= &bt_cfg,
+};
+
+#if defined(CONFIG_UART4_IRQ) || defined(CONFIG_UART4_DMA)
+static unsigned char bt_rx_buf[256];
+static unsigned char bt_tx_buf[256];
+#endif
+#ifdef CONFIG_UART4_DMA
+static unsigned char bt_dma_tx_buf[96];
+static unsigned char bt_dma_rx_buf[64];
+#endif
+
+static struct tty bt_tty =
+{
+	.dev		= &bt_dev,
+#if defined(CONFIG_UART4_DMA)
+	.mode		= TTY_ASYNC,
+#elif defined(CONFIG_UART4_IRQ)
+	.mode		= TTY_IRQ,
+#else
+	.mode		= TTY_POLL,
+#endif
+#if defined(CONFIG_UART4_IRQ) || defined(CONFIG_UART4_DMA)
+	.rx_buf		= bt_rx_buf,
+	.rx_len		= sizeof(bt_rx_buf),
+	.tx_buf		= bt_tx_buf,
+	.tx_len		= sizeof(bt_tx_buf),
+#endif
+#ifdef CONFIG_UART4_DMA
+	.dma_tx_buf	= bt_dma_tx_buf,
+	.dma_tx_len	= sizeof(bt_dma_tx_buf),
+	.dma_rx_buf	= bt_dma_rx_buf,
+	.dma_rx_len	= sizeof(bt_dma_rx_buf),
+#endif
+};
+#define	BOARD_BT	(&bt_tty)
+#else
+#define	BOARD_BT	(NULL)
+#endif
+
 #if defined(CONFIG_USBH_OTG_FS)
 PIN_DESC(usb_dm, gpioa, 11, PIN_ALT | PIN_MUX(10) | PIN_SPEED_VERY_HIGH);
 PIN_DESC(usb_dp, gpioa, 12, PIN_ALT | PIN_MUX(10) | PIN_SPEED_VERY_HIGH);
@@ -270,6 +328,9 @@ static void brd_uart_init(void)
 #endif
 #if defined(CONFIG_UART5)
 	uart_dev_init(&laser_dev, &uart5_pins);
+#endif
+#if defined(CONFIG_UART4)
+	uart_dev_init(&bt_dev, &uart4_pins);
 #endif
 }
 
@@ -374,6 +435,7 @@ const struct board board =
 	.oflow		= BOARD_OFLOW,
 	.laser		= BOARD_LASER,
 	.usbh		= BOARD_USBH,
+	.bt			= BOARD_BT,
 };
 
 void brd_init(void)

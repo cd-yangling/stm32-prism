@@ -60,6 +60,7 @@ static int brd_devices_init(void)
 		|| !board.vbat_sen
 		|| !board.imu
 		|| !board.console
+		|| !board.bt
 		)
 	{
 		return -ENOENT;
@@ -70,6 +71,10 @@ static int brd_devices_init(void)
 		return ret;
 
 	ret = console_attach(board.console);
+	if (0 != ret)
+		return ret;
+
+	ret = tty_init(board.bt);
 	if (0 != ret)
 		return ret;
 
@@ -313,6 +318,7 @@ int main(void)
 }
 #endif
 
+#if 0
 static uint32_t t_print_prev;
 
 int main(void)
@@ -354,5 +360,45 @@ int main(void)
 		printf("st=%u lx=%u ly=%u rx=%u ry=%u k=%04x\r\n",
 			usbh_bus_state_get(board.usbh), d.lx, d.ly, d.rx, d.ry, d.keys);
 #endif
+	}
+}
+#endif
+
+int main(void)
+{
+	char line[32];
+	int c;
+	unsigned int n;
+
+	if (brd_devices_init())
+		die();
+
+	tty_lflag_clr(board.bt, TTY_LFLAG_ECHO);
+	tty_write(board.bt, "bt ready\r\n", 10u);
+
+	pin_configure(board.buzzer);
+	pin_set(board.buzzer, 1);
+	delay_ms(200);
+	pin_set(board.buzzer, 0);
+
+	printf("wheeltec f570 bt up\r\n");
+
+	for (;;)
+	{
+		delay_us(1000);
+
+		n = 0u;
+
+		while (0 <= (c = tty_getc(board.bt)))
+		{
+			n++;
+		}
+
+		if (0u != n)
+		{
+			int len = snprintf(line, sizeof(line), "bt ok n=%u\r\n", n);
+
+			tty_write(board.bt, line, (unsigned int)len);
+		}
 	}
 }

@@ -54,6 +54,7 @@ struct board
 	struct lc307			*oflow;
 	struct stp23l			*laser;
 	const struct usbh_bus	*usbh;
+	struct tty				*bt;
 };
 
 extern const struct board board;
