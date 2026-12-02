@@ -34,6 +34,8 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <errno.h>
 #include "tick.h"
 #include "board.h"
@@ -43,10 +45,13 @@
 #include "pal/pin.h"
 #include "pal/sensor.h"
 #include "pal/uart.h"
+#include "pal/dshot.h"
+#include "dev/esc.h"
 #include "dev/sensor/lc307.h"
 #include "dev/sensor/stp23l.h"
 #include "pal/usbh.h"
 #include "dev/rc/gamepad_usb.h"
+#include "lib/gadget/split.h"
 #include "die.h"
 
 static int brd_devices_init(void)
@@ -61,6 +66,7 @@ static int brd_devices_init(void)
 		|| !board.imu
 		|| !board.console
 		|| !board.bt
+		|| !board.esc
 		)
 	{
 		return -ENOENT;
@@ -83,6 +89,10 @@ static int brd_devices_init(void)
 		return ret;
 
 	ret = sensor_init(board.imu);
+	if (0 != ret)
+		return ret;
+
+	ret = esc_init(board.esc);
 	if (0 != ret)
 		return ret;
 
@@ -364,6 +374,7 @@ int main(void)
 }
 #endif
 
+#if 0
 int main(void)
 {
 	char line[32];
@@ -400,5 +411,156 @@ int main(void)
 
 			tty_write(board.bt, line, (unsigned int)len);
 		}
+	}
+}
+#endif
+
+#define	DSHOT_ARM_TICKS		4000u
+
+static uint16_t	val[4] =
+{
+	DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MIN,
+	DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MIN,
+};
+static int			pending_m;
+static uint32_t		pending_v;
+static uint32_t		arm_left;
+static int			state;
+static int			active = -1;
+
+static void motor_apply(int m, uint32_t v)
+{
+	if ((0 <= active) && (active != m))
+	{
+		val[active] = DSHOT_THROTTLE_MIN;
+	}
+
+	active = m;
+	val[m] = (uint16_t)v;
+	printf("motor %d throttle %u\r\n", m + 1, v);
+}
+
+static void handle_line(char *line)
+{
+	char	*argv[3];
+	char	*end;
+	long	m;
+	long	v;
+	int		argc = split_argv(line, argv, 3);
+
+	if (1 == argc)
+	{
+		if (0 == strcmp(argv[0], "0"))
+		{
+			state = 0;
+			active = -1;
+			val[0] = DSHOT_VALUE_STOP;
+			val[1] = DSHOT_VALUE_STOP;
+			val[2] = DSHOT_VALUE_STOP;
+			val[3] = DSHOT_VALUE_STOP;
+			printf("disarmed\r\n");
+			return;
+		}
+
+		goto usage;
+	}
+
+	if (2 != argc)
+	{
+		goto usage;
+	}
+
+	m = strtol(argv[0], &end, 10);
+
+	if (('\0' != *end) || (1 > m) || (4 < m))
+	{
+		goto usage;
+	}
+
+	v = strtol(argv[1], &end, 10);
+
+	if (('\0' != *end) || (0 > v))
+	{
+		goto usage;
+	}
+
+	if ((long)DSHOT_THROTTLE_MAX < v)
+	{
+		v = DSHOT_THROTTLE_MAX;
+	}
+
+	if (1500L < v)
+	{
+		printf("warn: over official cap 1500\r\n");
+	}
+
+	if (0 == state)
+	{
+		state = 1;
+		arm_left = DSHOT_ARM_TICKS;
+		pending_m = (int)(m - 1);
+		pending_v = (uint32_t)v;
+		val[0] = DSHOT_THROTTLE_MIN;
+		val[1] = DSHOT_THROTTLE_MIN;
+		val[2] = DSHOT_THROTTLE_MIN;
+		val[3] = DSHOT_THROTTLE_MIN;
+		printf("arming 4s, motors must stay silent\r\n");
+	}
+	else if (1 == state)
+	{
+		pending_m = (int)(m - 1);
+		pending_v = (uint32_t)v;
+	}
+	else
+	{
+		motor_apply((int)(m - 1), (uint32_t)v);
+	}
+
+	return;
+
+usage:
+	printf("usage: N X | 0\r\n");
+}
+
+int main(void)
+{
+	char line[16];
+
+	if (brd_devices_init())
+		die();
+
+	tty_lflag_set(board.console, TTY_LFLAG_ECHO);
+
+	pin_configure(board.buzzer);
+	pin_set(board.buzzer, 1);
+	delay_ms(200);
+	pin_set(board.buzzer, 0);
+
+	printf("wheeltec f570 dshot probe up\r\n");
+	printf("cmd N X: motor N=1..4 throttle X=48..2047; 0 = disarm\r\n");
+	printf("armed idle 48, 120 spin, 1500 official cap, PROPS OFF\r\n");
+
+	for (;;)
+	{
+		delay_us(1000);
+
+		if (0 == tty_getline(board.console, line, sizeof(line)))
+		{
+			handle_line(line);
+		}
+
+		if (1 == state)
+		{
+			arm_left--;
+
+			if (0u == arm_left)
+			{
+				state = 2;
+				printf("armed\r\n");
+				motor_apply(pending_m, pending_v);
+			}
+		}
+
+		dshot_write(board.esc->dshot, val, 4u);
 	}
 }

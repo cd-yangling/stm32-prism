@@ -44,6 +44,7 @@ struct uart_port;
 struct pin_port;
 struct adc_dev;
 struct usbh_bus;
+struct dshot_dev;
 
 #if defined(CONFIG_I2C1)
 extern const struct i2c_bus i2c1;
@@ -93,6 +94,25 @@ extern const struct adc_dev adc2;
 #endif
 #if defined(CONFIG_ADC3)
 extern const struct adc_dev adc3;
+#endif
+
+#if defined(CONFIG_DSHOT_TIM1)
+extern const struct dshot_dev tim1;
+#endif
+#if defined(CONFIG_DSHOT_TIM2)
+extern const struct dshot_dev tim2;
+#endif
+#if defined(CONFIG_DSHOT_TIM3)
+extern const struct dshot_dev tim3;
+#endif
+#if defined(CONFIG_DSHOT_TIM4)
+extern const struct dshot_dev tim4;
+#endif
+#if defined(CONFIG_DSHOT_TIM5)
+extern const struct dshot_dev tim5;
+#endif
+#if defined(CONFIG_DSHOT_TIM8)
+extern const struct dshot_dev tim8;
 #endif
 #if defined(CONFIG_USBH_OTG_FS)
 extern const struct usbh_bus usb_otg_fs;

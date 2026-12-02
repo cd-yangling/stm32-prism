@@ -42,6 +42,7 @@ struct tty;
 struct lc307;
 struct stp23l;
 struct usbh_bus;
+struct esc_desc;
 
 struct board
 {
@@ -55,6 +56,7 @@ struct board
 	struct stp23l			*laser;
 	const struct usbh_bus	*usbh;
 	struct tty				*bt;
+	const struct esc_desc	*esc;
 };
 
 extern const struct board board;

@@ -87,6 +87,7 @@ struct dma_xfer
 int			dma_start(const struct dma_chan *c, const struct dma_xfer *x);
 int			dma_stop(const struct dma_chan *c);
 uint32_t	dma_remain(const struct dma_chan *c);
+int			dma_busy(const struct dma_chan *c);
 
 #define	DMA1_STREAM_OWN(_stream, _chsel, _par, _dir, _width, _prio)					\
 	_Static_assert(((_stream) <= 7u) && ((_chsel) <= 7u), "DMA1 stream/chsel 0..7");	\

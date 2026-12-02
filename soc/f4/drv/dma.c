@@ -215,6 +215,11 @@ uint32_t dma_remain(const struct dma_chan *c)
 	return LL_DMA_GetDataLength(c->ctrl, c->stream);
 }
 
+int dma_busy(const struct dma_chan *c)
+{
+	return LL_DMA_IsEnabledStream(c->ctrl, c->stream);
+}
+
 static void chan_irq(DMA_TypeDef *ctrl, uint32_t stream)
 {
 	struct dma_slot *s = slot_by(ctrl, stream);

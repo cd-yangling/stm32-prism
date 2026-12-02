@@ -39,6 +39,8 @@
 #include "pal/uart.h"
 #include "pal/sensor.h"
 #include "pal/i2c.h"
+#include "pal/dshot.h"
+#include "dev/esc.h"
 #include "dev/voltage_divider.h"
 #include "dev/icm20948.h"
 #include "subsys/tty.h"
@@ -318,6 +320,26 @@ static void brd_usb_init(void)
 #endif
 }
 
+#if defined(CONFIG_DSHOT_TIM8)
+PIN_DESC(motor1, gpioc, 6, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
+PIN_DESC(motor2, gpioc, 7, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
+PIN_DESC(motor3, gpioc, 8, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
+PIN_DESC(motor4, gpioc, 9, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
+static const struct esc_desc esc1 =
+{
+	.dshot			= &tim8,
+	.pins			= {&motor1, &motor2, &motor3, &motor4},
+	.cfg			=
+	{
+		.rate		= DSHOT_RATE_300,
+		.n_motors	= 4u,
+	},
+};
+#define	BOARD_ESC	(&esc1)
+#else
+#define	BOARD_ESC	(NULL)
+#endif
+
 static void brd_uart_init(void)
 {
 #if defined(CONFIG_USART1)
@@ -436,6 +458,7 @@ const struct board board =
 	.laser		= BOARD_LASER,
 	.usbh		= BOARD_USBH,
 	.bt			= BOARD_BT,
+	.esc		= BOARD_ESC,
 };
 
 void brd_init(void)
