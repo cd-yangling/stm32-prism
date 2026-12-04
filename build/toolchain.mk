@@ -76,6 +76,10 @@ $(TARGET)_ram.elf: $(OBJS) $(LINKER_RAM) $(MAKEFILE_LIST)
 		-Wl,-Map=$(TARGET)_ram.map
 	$(call size_report,$@,0)
 
+$(TARGET).bin: $(TARGET).elf
+	$(MSG) "  BIN     $(TARGET).bin"
+	$(Q)$(OBJCOPY) -O binary $< $@
+
 $(BUILD_DIR)/%.o: %.c
 	$(Q)mkdir -p $(dir $@)
 	$(MSG) "  CC      $*.o"
@@ -101,7 +105,7 @@ size_report = $(Q)$(SIZE) -A $(1) | awk -v flo=$(FLASH_LO) -v fhi=$(FLASH_HI) \
 	printf "\tRAM   %8d / %8d B (%5.1f%%)\n", r, rtot, r*100/rtot }'
 
 clean:
-	$(Q)rm -rf $(BUILD_DIR) $(TARGET).elf $(TARGET)_ram.elf $(TARGET).map $(TARGET)_ram.map
+	$(Q)rm -rf $(BUILD_DIR) $(TARGET).elf $(TARGET)_ram.elf $(TARGET).map $(TARGET)_ram.map $(TARGET).bin
 
 help:
 	@echo "BOARD = $(BOARD)($(BOARD_NAME))   APP_OFFSET = $(APP_OFFSET)   TARGET = $(TARGET)"

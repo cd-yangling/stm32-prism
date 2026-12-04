@@ -12,6 +12,7 @@ BOARD_CONF+= -DCONFIG_I2C1 -DCONFIG_ICM20948
 BOARD_CONF+= -DCONFIG_ICM20948_MAGN
 BOARD_CONF+= -DCONFIG_USBH_OTG_FS
 #BOARD_CONF+= -DCONFIG_USBH_DEBUG
+PROJ_DEFS  = -DAPP_OFFSET=$(APP_OFFSET)
 PROJ_SRC   = main.c board.c
 PROJ_SRC  += lib/deframer.c
 PROJ_SRC  += lib/gamepad_decode.c
@@ -20,4 +21,50 @@ PROJ_SRC  += dev/esc.c
 PROJ_SRC  += dev/sensor/lc307.c
 PROJ_SRC  += dev/sensor/stp23l.c
 PROJ_SRC  += dev/rc/gamepad_usb.c
+PROJ_SRC  += ramflash.c
+PROJ_SRC  += tasks/ota.c
+PROJ_SRC  += lib/btproto.c
+
+objs/apps/wheeltec_f570/ramflash.o: EXTRA_CFLAGS += -g0
+
+BUILD_ID := 0x$(shell git rev-parse --short=8 HEAD)
+PROJ_DEFS += -DBUILD_ID=$(BUILD_ID)
+
+################# host tool: btupload #################
+
+BTUPLOAD_SRC     = upgrade/btupload.c
+BTUPLOAD_SRC    += lib/btproto.c
+BTUPLOAD_SRC    += ../../nexus/lib/gadget/crc32.c
+BTUPLOAD_DEP     = lib/btproto.h ../../nexus/lib/gadget/crc32.h
+BTUPLOAD_INC     = -I. -Ilib -I../../nexus
+BTUPLOAD_CFLAGS  = -O2 -Wall -Wextra -std=gnu11
+BTUPLOAD_LIB     = -lbluetooth
+BTUPLOAD_BIN     = objs/btupload
+
+$(BTUPLOAD_BIN): $(BTUPLOAD_SRC) $(BTUPLOAD_DEP)
+	@mkdir -p $(dir $@)
+	$(Q)gcc $(BTUPLOAD_CFLAGS) $(BTUPLOAD_INC) $(BTUPLOAD_SRC) -o $@ $(BTUPLOAD_LIB)
+
+#######################################################
+
+UPGRADE_MAC ?=
+UPGRADE_FORCE_ARG = $(if $(UPGRADE_FORCE),force)
+
+upgrade: firmware.bin $(BTUPLOAD_BIN)
+ifndef UPGRADE_MAC
+	$(error UPGRADE_MAC not set, e.g. make upgrade UPGRADE_MAC=XX:XX:XX:XX:XX:XX)
+endif
+	./$(BTUPLOAD_BIN) $(UPGRADE_MAC) firmware.bin $(BUILD_ID) $(UPGRADE_FORCE_ARG)
+
+.PHONY: upgrade
+
 include ../../build/entry.mk
+
+BUILDID_FILE = $(BUILD_DIR)/buildid
+
+$(BUILDID_FILE): FORCE
+	$(Q)mkdir -p $(dir $@)
+	$(Q)printf '%s\n' '$(BUILD_ID)' > $@.tmp
+	$(Q)if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
+
+$(filter $(BUILD_DIR)/%,$(OBJS)): $(BUILDID_FILE)

@@ -438,14 +438,6 @@ static const struct sensor imu_sen =
 #define	BOARD_IMU	(NULL)
 #endif
 
-static void brd_led_init(void)
-{
-#if defined(CONFIG_LED)
-	led_init(&led1);
-	led_init(&led2);
-#endif
-}
-
 const struct board board =
 {
 	.led1		= BOARD_LED1,
@@ -463,7 +455,6 @@ const struct board board =
 
 void brd_init(void)
 {
-	brd_led_init();
 	brd_uart_init();
 	brd_i2c_init();
 	brd_usb_init();

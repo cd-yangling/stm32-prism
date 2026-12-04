@@ -47,4 +47,16 @@ static inline unsigned int get_le32(const unsigned char *p)
 	return ((unsigned int)get_le16(p + 2) << 16) | get_le16(p);
 }
 
+static inline void put_le16(unsigned char *p, unsigned short v)
+{
+	p[0] = (unsigned char)(v & 0xffu);
+	p[1] = (unsigned char)((v >> 8) & 0xffu);
+}
+
+static inline void put_le32(unsigned char *p, unsigned int v)
+{
+	put_le16(p, (unsigned short)(v & 0xffffu));
+	put_le16(p + 2, (unsigned short)((v >> 16) & 0xffffu));
+}
+
 #endif	//	__NEXUS_LIB_GADGET_UTIL_HEADER__

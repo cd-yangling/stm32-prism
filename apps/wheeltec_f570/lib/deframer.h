@@ -78,8 +78,7 @@ struct deframer
 };
 
 int	deframer_init(struct deframer *f, const struct deframer_cfg *cfg);
-int	deframer_feed(struct deframer *f, const unsigned char *data,
-		unsigned short len, unsigned int ts);
+int deframer_feed(struct deframer *f, const unsigned char *data, unsigned short len, unsigned int ts);
 const struct deframer_rec *deframer_peek(const struct deframer *f);
 void deframer_advance(struct deframer *f);
 unsigned int deframer_fail_get(const struct deframer *f);

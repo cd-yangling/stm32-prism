@@ -224,8 +224,7 @@ int deframer_init(struct deframer *f, const struct deframer_cfg *cfg)
 	return 0;
 }
 
-int deframer_feed(struct deframer *f, const unsigned char *data,
-		unsigned short len, unsigned int ts)
+int deframer_feed(struct deframer *f, const unsigned char *data, unsigned short len, unsigned int ts)
 {
 	int n = 0;
 	unsigned short i;

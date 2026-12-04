@@ -52,6 +52,7 @@
 #include "pal/usbh.h"
 #include "dev/rc/gamepad_usb.h"
 #include "lib/gadget/split.h"
+#include "tasks/ota.h"
 #include "die.h"
 
 static int brd_devices_init(void)
@@ -72,6 +73,9 @@ static int brd_devices_init(void)
 		return -ENOENT;
 	}
 
+	led_init(board.led1);
+	led_init(board.led2);
+
 	ret = tty_init(board.console);
 	if (0 != ret)
 		return ret;
@@ -83,6 +87,8 @@ static int brd_devices_init(void)
 	ret = tty_init(board.bt);
 	if (0 != ret)
 		return ret;
+
+	tty_lflag_clr(board.bt, TTY_LFLAG_ECHO);
 
 	ret = sensor_init(board.vbat_sen);
 	if (0 != ret)
@@ -415,6 +421,7 @@ int main(void)
 }
 #endif
 
+#if 0
 #define	DSHOT_ARM_TICKS		4000u
 
 static uint16_t	val[4] =
@@ -562,5 +569,26 @@ int main(void)
 		}
 
 		dshot_write(board.esc->dshot, val, 4u);
+	}
+}
+#endif
+
+int main(void)
+{
+	if (brd_devices_init())
+		die();
+
+	ota_init();
+
+	pin_configure(board.buzzer);
+	pin_set(board.buzzer, 1);
+	delay_ms(200);
+	pin_set(board.buzzer, 0);
+
+	printf("wheeltec f570 up build=%08x\r\n", (unsigned int)BUILD_ID);
+
+	for (;;)
+	{
+		ota_poll(board.bt);
 	}
 }

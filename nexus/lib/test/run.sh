@@ -1,7 +1,7 @@
 #!/bin/sh
 
 cd "$(dirname "$0")"
-for t in test_lib test_fifo test_fxp_mul
+for t in test_lib test_fifo test_fxp_mul test_crc32
 do
 	gcc -Wall -Wextra -fno-builtin -fsanitize=address,undefined -Os \
 	    -I../.. -I../../lib/attolibc \
