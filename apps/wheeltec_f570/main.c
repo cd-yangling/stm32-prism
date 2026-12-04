@@ -37,7 +37,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
-#include "tick.h"
 #include "board.h"
 #include "subsys/tty.h"
 #include "subsys/console.h"
@@ -53,6 +52,8 @@
 #include "dev/rc/gamepad_usb.h"
 #include "lib/gadget/split.h"
 #include "tasks/ota.h"
+#include "tasks/buzzer.h"
+#include "tasks/battery.h"
 #include "die.h"
 
 static int brd_devices_init(void)
@@ -75,6 +76,8 @@ static int brd_devices_init(void)
 
 	led_init(board.led1);
 	led_init(board.led2);
+
+	pin_configure(board.buzzer);
 
 	ret = tty_init(board.console);
 	if (0 != ret)
@@ -580,15 +583,16 @@ int main(void)
 
 	ota_init();
 
-	pin_configure(board.buzzer);
-	pin_set(board.buzzer, 1);
-	delay_ms(200);
-	pin_set(board.buzzer, 0);
+	buzzer_init();
+	battery_init();
+	(void)buzzer_play(BUZZ_BOOT);
 
 	printf("wheeltec f570 up build=%08x\r\n", (unsigned int)BUILD_ID);
 
 	for (;;)
 	{
 		ota_poll(board.bt);
+		battery_poll(board.vbat_sen);
+		buzzer_poll(board.buzzer);
 	}
 }

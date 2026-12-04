@@ -22,7 +22,10 @@ PROJ_SRC  += dev/sensor/lc307.c
 PROJ_SRC  += dev/sensor/stp23l.c
 PROJ_SRC  += dev/rc/gamepad_usb.c
 PROJ_SRC  += ramflash.c
+PROJ_SRC  += app_die.c
 PROJ_SRC  += tasks/ota.c
+PROJ_SRC  += tasks/buzzer.c
+PROJ_SRC  += tasks/battery.c
 PROJ_SRC  += lib/btproto.c
 
 objs/apps/wheeltec_f570/ramflash.o: EXTRA_CFLAGS += -g0
