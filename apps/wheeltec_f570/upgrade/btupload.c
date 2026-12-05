@@ -44,6 +44,7 @@
 #include <bluetooth/rfcomm.h>
 
 #include "../lib/btproto.h"
+#include "../lib/btull/btota.h"
 #include "lib/gadget/crc32.h"
 #include "lib/gadget/util.h"
 
@@ -223,10 +224,10 @@ int main(int argc, char **argv)
 	}
 
 	btproto_init(&p);
-	len = btproto_hello_build(out, img_size);
+	len = btota_hello_build(out, img_size);
 	write(fd, out, (size_t)len);
 
-	if (0 != frame_wait(fd, &p, BTPROTO_HELLO_ACK, HELLO_TIMEOUT_MS, &rec))
+	if (0 != frame_wait(fd, &p, BTPROTO_OTA_HELLO_ACK, HELLO_TIMEOUT_MS, &rec))
 	{
 		printf("no hello ack\n");
 		return 1;
@@ -262,12 +263,12 @@ int main(int argc, char **argv)
 
 		for (try = 0; RETRY_MAX > try; try++)
 		{
-			len = btproto_data_build(out, (unsigned short)seq,
+			len = btota_data_build(out, (unsigned short)seq,
 				img + off, (unsigned short)dlen);
 			write(fd, out, (size_t)len);
 			btproto_init(&p);
 
-			if (0 == frame_wait(fd, &p, BTPROTO_ACK,
+			if (0 == frame_wait(fd, &p, BTPROTO_OTA_ACK,
 				ACK_TIMEOUT_MS, &rec))
 			{
 				break;
@@ -291,10 +292,10 @@ int main(int argc, char **argv)
 	}
 
 	full_crc = crc32_final(crc32_update(crc32_init(), img, img_size));
-	len = btproto_done_build(out, full_crc);
+	len = btota_done_build(out, full_crc);
 	write(fd, out, (size_t)len);
 
-	if (0 == frame_wait(fd, &p, BTPROTO_DONE, DONE_TIMEOUT_MS, &rec))
+	if (0 == frame_wait(fd, &p, BTPROTO_OTA_DONE, DONE_TIMEOUT_MS, &rec))
 	{
 		printf("device accepted, flashing - verify console build line\n");
 		btproto_advance(&p);
@@ -302,7 +303,7 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	else if ((NULL != btproto_peek(&p))
-		&& (BTPROTO_ERR == btproto_peek(&p)->type))
+		&& (BTPROTO_OTA_ERR == btproto_peek(&p)->type))
 	{
 		printf("device refused err=%u\n", btproto_peek(&p)->buf[0]);
 		return 1;

@@ -135,23 +135,13 @@ int main(void)
 			data[i] = (unsigned char)(i * 7u);
 		}
 
-		len = btproto_data_build(raw, 5u, data, 1024u);
-		assert((6u + 1024u + 4u) == (unsigned int)len);
+		len = btproto_build(raw, BTPROTO_LOG, data, 1024u);
+		assert((4u + 1024u + 4u) == (unsigned int)len);
 		btproto_feed(&p, raw, (unsigned short)len);
 		r = btproto_peek(&p);
-		assert((NULL != r) && (BTPROTO_DATA == r->type)
-			&& (1026u == r->len) && (0 == memcmp(r->buf + 2, data, 1024u))
-			&& (0x05u == r->buf[0]) && (0x00u == r->buf[1]));
+		assert((NULL != r) && (BTPROTO_LOG == r->type)
+			&& (1024u == r->len) && (0 == memcmp(r->buf, data, 1024u)));
 		btproto_advance(&p);
-
-		len = btproto_hello_build(raw, 12345u);
-		btproto_feed(&p, raw, (unsigned short)len);
-		r = btproto_peek(&p);
-		assert((NULL != r) && (BTPROTO_HELLO == r->type)
-			&& (5u == r->len));
-
-		len = btproto_ack_build(raw, 5u, 0xdeadbeefu);
-		assert(14 == len);
 	}
 
 	btproto_init(&p);

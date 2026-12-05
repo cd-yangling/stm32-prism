@@ -43,15 +43,15 @@
 
 enum btproto_type
 {
-	BTPROTO_HELLO		= 0x01,
-	BTPROTO_HELLO_ACK	= 0x02,
-	BTPROTO_DATA		= 0x03,
-	BTPROTO_ACK			= 0x04,
-	BTPROTO_DONE		= 0x05,
-	BTPROTO_ERR			= 0x06,
-	BTPROTO_TLM			= 0x10,
-	BTPROTO_LOG			= 0x20,
-	BTPROTO_LINE		= 0x7f,
+	BTPROTO_OTA_HELLO		= 0x01,
+	BTPROTO_OTA_HELLO_ACK	= 0x02,
+	BTPROTO_OTA_DATA		= 0x03,
+	BTPROTO_OTA_ACK			= 0x04,
+	BTPROTO_OTA_DONE		= 0x05,
+	BTPROTO_OTA_ERR			= 0x06,
+	BTPROTO_TLM				= 0x10,
+	BTPROTO_LOG				= 0x20,
+	BTPROTO_LINE			= 0x7f,
 };
 
 struct btproto_rec
@@ -82,11 +82,6 @@ void btproto_advance(struct btproto *p);
 unsigned int btproto_fail_get(const struct btproto *p);
 int btproto_build(unsigned char *out, unsigned char type, const unsigned char *payload, unsigned short len);
 
-int	btproto_hello_build(unsigned char *out, unsigned int image_size);
-int btproto_hello_ack_build(unsigned char *out, unsigned int capacity, unsigned int build_id);
-int btproto_data_build(unsigned char *out, unsigned short seq, const unsigned char *data, unsigned short dlen);
-int btproto_ack_build(unsigned char *out, unsigned short seq, unsigned int crc);
-int	btproto_done_build(unsigned char *out, unsigned int crc);
 
 #endif	/* __APPS_WHEELTEC_F570_LIB_BTPROTO_HEADER__ */
 

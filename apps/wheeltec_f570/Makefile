@@ -28,6 +28,7 @@ PROJ_SRC  += tasks/buzzer.c
 PROJ_SRC  += tasks/battery.c
 PROJ_SRC  += tasks/rc.c
 PROJ_SRC  += lib/btproto.c
+PROJ_SRC  += lib/btull/btota.c
 
 objs/apps/wheeltec_f570/ramflash.o: EXTRA_CFLAGS += -g0
 
@@ -38,8 +39,9 @@ PROJ_DEFS += -DBUILD_ID=$(BUILD_ID)
 
 BTUPLOAD_SRC     = upgrade/btupload.c
 BTUPLOAD_SRC    += lib/btproto.c
+BTUPLOAD_SRC    += lib/btull/btota.c
 BTUPLOAD_SRC    += ../../nexus/lib/gadget/crc32.c
-BTUPLOAD_DEP     = lib/btproto.h ../../nexus/lib/gadget/crc32.h
+BTUPLOAD_DEP     = lib/btproto.h lib/btull/btota.h ../../nexus/lib/gadget/crc32.h
 BTUPLOAD_INC     = -I. -Ilib -I../../nexus
 BTUPLOAD_CFLAGS  = -O2 -Wall -Wextra -std=gnu11
 BTUPLOAD_LIB     = -lbluetooth

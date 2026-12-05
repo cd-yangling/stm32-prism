@@ -37,6 +37,7 @@
 #include "ota.h"
 #include "subsys/tty.h"
 #include "lib/btproto.h"
+#include "lib/btull/btota.h"
 #include "lib/gadget/crc32.h"
 #include "lib/gadget/util.h"
 #include "ramflash.h"
@@ -65,7 +66,7 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 
 	switch (r->type)
 	{
-	case BTPROTO_HELLO:
+	case BTPROTO_OTA_HELLO:
 	{
 		unsigned int	size;
 
@@ -79,19 +80,19 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 		if (OTA_BUF_SIZE < size)
 		{
 			out[0] = ERR_TOO_BIG;
-			len = btproto_build(out + 1, BTPROTO_ERR, out, 1u);
+			len = btproto_build(out + 1, BTPROTO_OTA_ERR, out, 1u);
 			reply(bt, out + 1, len);
 			break;
 		}
 
 		img_size = 0u;
 		seq_expect = 0u;
-		len = btproto_hello_ack_build(out, OTA_BUF_SIZE, BUILD_ID);
+		len = btota_hello_ack_build(out, OTA_BUF_SIZE, BUILD_ID);
 		reply(bt, out, len);
 		break;
 	}
 
-	case BTPROTO_DATA:
+	case BTPROTO_OTA_DATA:
 	{
 		unsigned short	seq;
 		unsigned int	dlen;
@@ -109,7 +110,7 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 			if (((unsigned short)(seq_expect - 1u) == seq)
 				&& (dlen <= img_size))
 			{
-				len = btproto_ack_build(out, seq,
+				len = btota_ack_build(out, seq,
 					crc32_final(crc32_update(crc32_init(),
 						img + (img_size - dlen), dlen)));
 				reply(bt, out, len);
@@ -117,7 +118,7 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 			else
 			{
 				out[0] = ERR_BAD_SEQ;
-				len = btproto_build(out + 1, BTPROTO_ERR, out, 1u);
+				len = btproto_build(out + 1, BTPROTO_OTA_ERR, out, 1u);
 				reply(bt, out + 1, len);
 			}
 			break;
@@ -126,7 +127,7 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 		if (OTA_BUF_SIZE < (img_size + dlen))
 		{
 			out[0] = ERR_TOO_BIG;
-			len = btproto_build(out + 1, BTPROTO_ERR, out, 1u);
+			len = btproto_build(out + 1, BTPROTO_OTA_ERR, out, 1u);
 			reply(bt, out + 1, len);
 			break;
 		}
@@ -138,13 +139,13 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 
 		img_size += dlen;
 		seq_expect++;
-		len = btproto_ack_build(out, seq,
+		len = btota_ack_build(out, seq,
 			crc32_final(crc32_update(crc32_init(), r->buf + 2, dlen)));
 		reply(bt, out, len);
 		break;
 	}
 
-	case BTPROTO_DONE:
+	case BTPROTO_OTA_DONE:
 	{
 		unsigned int	want;
 
@@ -158,13 +159,13 @@ static void frame_handle(struct tty *bt, const struct btproto_rec *r)
 		if (crc32_final(crc32_update(crc32_init(), img, img_size)) != want)
 		{
 			out[0] = ERR_BAD_CRC;
-			len = btproto_build(out + 1, BTPROTO_ERR, out, 1u);
+			len = btproto_build(out + 1, BTPROTO_OTA_ERR, out, 1u);
 			reply(bt, out + 1, len);
 			break;
 		}
 
 		out[0] = 0u;
-		len = btproto_build(out + 1, BTPROTO_DONE, out, 1u);
+		len = btproto_build(out + 1, BTPROTO_OTA_DONE, out, 1u);
 		reply(bt, out + 1, len);
 
 		while (0u != (img_size & 3u))
