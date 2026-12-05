@@ -54,6 +54,7 @@
 #include "tasks/ota.h"
 #include "tasks/buzzer.h"
 #include "tasks/battery.h"
+#include "tasks/rc.h"
 #include "die.h"
 
 static int brd_devices_init(void)
@@ -69,8 +70,20 @@ static int brd_devices_init(void)
 		|| !board.console
 		|| !board.bt
 		|| !board.esc
+		|| !board.usbh
 		)
 	{
+		if (board.bt && (0 == tty_init(board.bt)))
+		{
+			tty_lflag_clr(board.bt, TTY_LFLAG_ECHO);
+			ota_init();
+
+			for (;;)
+			{
+				ota_poll(board.bt);
+			}
+		}
+
 		return -ENOENT;
 	}
 
@@ -104,6 +117,9 @@ static int brd_devices_init(void)
 	ret = esc_init(board.esc);
 	if (0 != ret)
 		return ret;
+
+	gamepad_usb_init(board.usbh);
+	usbh_bus_start(board.usbh);
 
 	return 0;
 }
@@ -338,93 +354,6 @@ int main(void)
 #endif
 
 #if 0
-static uint32_t t_print_prev;
-
-int main(void)
-{
-	if (brd_devices_init())
-		die();
-
-#if defined(CONFIG_USBH_OTG_FS)
-	gamepad_usb_init(board.usbh);
-	usbh_bus_start(board.usbh);
-#endif
-
-	pin_configure(board.buzzer);
-	pin_set(board.buzzer, 1);
-	delay_ms(200);
-	pin_set(board.buzzer, 0);
-
-	printf("wheeltec f570 usbh gamepad up\r\n");
-
-	for (;;)
-	{
-#if defined(CONFIG_USBH_OTG_FS)
-		usbh_bus_poll(board.usbh);
-#endif
-		delay_us(1000);
-
-		uint32_t t = tick_get();
-
-		if (0 == tick_expired(t_print_prev))
-		{
-			continue;
-		}
-
-		t_print_prev = t + 100u;
-
-#if defined(CONFIG_USBH_OTG_FS)
-		struct gamepad_usb_dat d = gamepad_usb_get();
-
-		printf("st=%u lx=%u ly=%u rx=%u ry=%u k=%04x\r\n",
-			usbh_bus_state_get(board.usbh), d.lx, d.ly, d.rx, d.ry, d.keys);
-#endif
-	}
-}
-#endif
-
-#if 0
-int main(void)
-{
-	char line[32];
-	int c;
-	unsigned int n;
-
-	if (brd_devices_init())
-		die();
-
-	tty_lflag_clr(board.bt, TTY_LFLAG_ECHO);
-	tty_write(board.bt, "bt ready\r\n", 10u);
-
-	pin_configure(board.buzzer);
-	pin_set(board.buzzer, 1);
-	delay_ms(200);
-	pin_set(board.buzzer, 0);
-
-	printf("wheeltec f570 bt up\r\n");
-
-	for (;;)
-	{
-		delay_us(1000);
-
-		n = 0u;
-
-		while (0 <= (c = tty_getc(board.bt)))
-		{
-			n++;
-		}
-
-		if (0u != n)
-		{
-			int len = snprintf(line, sizeof(line), "bt ok n=%u\r\n", n);
-
-			tty_write(board.bt, line, (unsigned int)len);
-		}
-	}
-}
-#endif
-
-#if 0
 #define	DSHOT_ARM_TICKS		4000u
 
 static uint16_t	val[4] =
@@ -583,6 +512,7 @@ int main(void)
 
 	ota_init();
 
+	rc_init();
 	buzzer_init();
 	battery_init();
 	(void)buzzer_play(BUZZ_BOOT);
@@ -591,7 +521,13 @@ int main(void)
 
 	for (;;)
 	{
-		ota_poll(board.bt);
+		rc_poll(board.usbh);
+
+		if (ota_enabled())
+		{
+			ota_poll(board.bt);
+		}
+
 		battery_poll(board.vbat_sen);
 		buzzer_poll(board.buzzer);
 	}

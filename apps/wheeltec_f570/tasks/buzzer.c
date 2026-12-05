@@ -69,11 +69,27 @@ static const struct buzzer_pattern fail_seq[] =
 	{0u, 0u, 0u},
 };
 
+static const struct buzzer_pattern ota_in_seq[] =
+{
+	{50u, 50u, 2u},
+	{200u, 0u, 1u},
+	{0u, 0u, 0u},
+};
+
+static const struct buzzer_pattern ota_out_seq[] =
+{
+	{200u, 0u, 1u},
+	{50u, 50u, 2u},
+	{0u, 0u, 0u},
+};
+
 static const struct buzzer_pattern *const buzz_tab[] =
 {
 	[BUZZ_BOOT]		= boot_seq,
 	[BUZZ_OK]		= ok_seq,
 	[BUZZ_FAIL]		= fail_seq,
+	[BUZZ_OTA_IN]	= ota_in_seq,
+	[BUZZ_OTA_OUT]	= ota_out_seq,
 };
 
 enum buzzer_state

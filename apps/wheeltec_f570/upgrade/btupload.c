@@ -296,8 +296,10 @@ int main(int argc, char **argv)
 
 	if (0 == frame_wait(fd, &p, BTPROTO_DONE, DONE_TIMEOUT_MS, &rec))
 	{
-		printf("device accepted, flashing\n");
+		printf("device accepted, flashing - verify console build line\n");
 		btproto_advance(&p);
+		close(fd);
+		return 0;
 	}
 	else if ((NULL != btproto_peek(&p))
 		&& (BTPROTO_ERR == btproto_peek(&p)->type))
@@ -305,42 +307,8 @@ int main(int argc, char **argv)
 		printf("device refused err=%u\n", btproto_peek(&p)->buf[0]);
 		return 1;
 	}
-	else
-	{
-		printf("no done echo, link may drop\n");
-	}
 
-	close(fd);
-	sleep(2);
-
-	fd = conn_open(argv[1]);
-
-	if (0 > fd)
-	{
-		printf("reconnect failed\n");
-		return 1;
-	}
-
-	btproto_init(&p);
-	len = btproto_hello_build(out, 0u);
-	write(fd, out, (size_t)len);
-
-	if (0 != frame_wait(fd, &p, BTPROTO_HELLO_ACK, HELLO_TIMEOUT_MS, &rec))
-	{
-		printf("no hello ack after reboot\n");
-		return 1;
-	}
-
-	peer_build = get_le32(rec->buf + 4);
-	close(fd);
-
-	if (build_id == peer_build)
-	{
-		printf("upgrade ok build=%08x\n", peer_build);
-		return 0;
-	}
-
-	printf("build mismatch want=%08x got=%08x\n", build_id, peer_build);
+	printf("no done echo, link may drop\n");
 	return 1;
 }
 
