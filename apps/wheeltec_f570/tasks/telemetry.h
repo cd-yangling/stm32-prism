@@ -41,9 +41,12 @@ struct tty;
 
 enum tlm_ch
 {
-	TLM_CH_VBAT		= 0,
-	TLM_CH_MAX_LOAD	= 1,
-	TLM_CH_CUR_LOAD	= 2,
+	TLM_CH_VBAT				= 0,
+	TLM_CH_MAX_LOAD			= 1,
+	TLM_CH_CUR_LOAD			= 2,
+	TLM_CH_OFLOW_FX_RAD		= 3,
+	TLM_CH_OFLOW_FY_RAD		= 4,
+	TLM_CH_LASER_DIST_MM	= 5,
 	TLM_CH_N,
 };
 

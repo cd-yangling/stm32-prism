@@ -88,9 +88,12 @@ static int tlm_feed_reject(uint8_t ch, int32_t val)
 
 static const struct tlm_ch_def chans[64] =
 {
-	[TLM_CH_VBAT]		= { .width = 2u, .feed = tlm_feed_plain },
-	[TLM_CH_CUR_LOAD]	= { .width = 4u, .feed = tlm_feed_cur_load },
-	[TLM_CH_MAX_LOAD]	= { .width = 4u, .feed = tlm_feed_reject },
+	[TLM_CH_VBAT]			= { .width = 2u, .feed = tlm_feed_plain },
+	[TLM_CH_CUR_LOAD]		= { .width = 4u, .feed = tlm_feed_cur_load },
+	[TLM_CH_MAX_LOAD]		= { .width = 4u, .feed = tlm_feed_reject },
+	[TLM_CH_OFLOW_FX_RAD]	= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_OFLOW_FY_RAD]	= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_LASER_DIST_MM]	= { .width = 2u, .feed = tlm_feed_plain },
 };
 
 static uint32_t tlm_interval_calc(uint64_t m, uint32_t baud)
