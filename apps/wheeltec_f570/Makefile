@@ -27,8 +27,12 @@ PROJ_SRC  += tasks/ota.c
 PROJ_SRC  += tasks/buzzer.c
 PROJ_SRC  += tasks/battery.c
 PROJ_SRC  += tasks/rc.c
+PROJ_SRC  += tasks/tuning.c
+PROJ_SRC  += tasks/telemetry.c
 PROJ_SRC  += lib/btproto.c
 PROJ_SRC  += lib/btull/btota.c
+PROJ_SRC  += lib/btull/bttune.c
+PROJ_SRC  += lib/btull/bttlm.c
 
 objs/apps/wheeltec_f570/ramflash.o: EXTRA_CFLAGS += -g0
 

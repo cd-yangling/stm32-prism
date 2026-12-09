@@ -38,10 +38,11 @@
 #include "app_die.h"
 #include "tasks/battery.h"
 #include "tasks/buzzer.h"
+#include "tasks/telemetry.h"
 
 #define	BAT_VBAT_LOW_MV		10000u
-#define	BAT_N_SAMPLE			8u
-#define	BAT_SAMPLE_MS			100u
+#define	BAT_N_SAMPLE		8u
+#define	BAT_SAMPLE_MS		100u
 #define	BAT_SLEEP_MS		200u
 #define	BAT_CONFIRM			3u
 
@@ -114,6 +115,7 @@ void battery_poll(const struct sensor *vbat)
 		else
 		{
 			last_mv = sum_mv / n_ok;
+			(void)telemetry_feed(TLM_CH_VBAT, (int32_t)last_mv);
 
 			if (last_mv < BAT_VBAT_LOW_MV)
 			{

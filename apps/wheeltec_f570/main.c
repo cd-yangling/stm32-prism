@@ -55,6 +55,9 @@
 #include "tasks/buzzer.h"
 #include "tasks/battery.h"
 #include "tasks/rc.h"
+#include "tasks/tuning.h"
+#include "tasks/telemetry.h"
+#include "tick.h"
 #include "die.h"
 
 static int brd_devices_init(void)
@@ -511,6 +514,8 @@ int main(void)
 		die();
 
 	ota_init();
+	tuning_init();
+	telemetry_init();
 
 	rc_init();
 	buzzer_init();
@@ -521,14 +526,24 @@ int main(void)
 
 	for (;;)
 	{
+		uint32_t	cyc0 = tick_get_cyc();
+
 		rc_poll(board.usbh);
 
 		if (ota_enabled())
 		{
 			ota_poll(board.bt);
 		}
+		else
+		{
+			tuning_poll(board.bt);
+			telemetry_push(board.bt);
+		}
 
 		battery_poll(board.vbat_sen);
 		buzzer_poll(board.buzzer);
+
+		(void)telemetry_feed(TLM_CH_CUR_LOAD,
+				(int32_t)((tick_get_cyc() - cyc0) / tick_cyc_per_us()));
 	}
 }

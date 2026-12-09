@@ -38,8 +38,19 @@
 #define	BTPROTO_MAGIC		0xA5u
 #define	BTPROTO_BLOCK		1024u
 #define	BTPROTO_LEN_MAX		(2u + BTPROTO_BLOCK)
-#define	BTPROTO_OUT_MAX		(8u + BTPROTO_LEN_MAX)
+#define	BTPROTO_OVERHEAD	8u
+#define	BTPROTO_OUT_MAX		(BTPROTO_OVERHEAD + BTPROTO_LEN_MAX)
 #define	BTPROTO_SEQ_MAX		96u
+
+/*
+ * 帧布局(8+N B, N = payload 长度):
+ *
+ *  0xA5           type        len LE16     payload[N]      crc32 LE32
+ *  1B             1B          2B           N B             4B
+ *  [0]            [1]         [2..3]       [4 .. 4+N-1]    [4+N .. 4+N+3]
+ *
+ * crc32 覆盖 type+len+payload, 不含 magic
+ */
 
 enum btproto_type
 {
@@ -49,7 +60,11 @@ enum btproto_type
 	BTPROTO_OTA_ACK			= 0x04,
 	BTPROTO_OTA_DONE		= 0x05,
 	BTPROTO_OTA_ERR			= 0x06,
-	BTPROTO_TLM				= 0x10,
+	BTPROTO_TLM_DAT_PSH		= 0x10,
+	BTPROTO_TUNE_SET		= 0x30,
+	BTPROTO_TUNE_SET_ACK	= 0x31,
+	BTPROTO_TUNE_GET		= 0x32,
+	BTPROTO_TUNE_GET_ACK	= 0x33,
 	BTPROTO_LOG				= 0x20,
 	BTPROTO_LINE			= 0x7f,
 };
