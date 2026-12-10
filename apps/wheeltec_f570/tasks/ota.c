@@ -56,7 +56,7 @@ static unsigned short		seq_expect;
 
 static void reply(struct tty *bt, const unsigned char *raw, int len)
 {
-	tty_write(bt, (const char *)raw, (unsigned int)len);
+	tty_write(bt, raw, len);
 }
 
 static void frame_handle(struct tty *bt, const struct btproto_rec *r)
@@ -196,7 +196,7 @@ void ota_poll(struct tty *bt)
 	unsigned char	chunk[64];
 	int				n;
 
-	while (0 < (n = tty_read(bt, (char *)chunk, sizeof(chunk))))
+	while (0 < (n = tty_read(bt, chunk, sizeof(chunk))))
 	{
 		btproto_feed(&proto, chunk, (unsigned short)n);
 	}

@@ -129,7 +129,7 @@ void telemetry_reset(void)
 
 void telemetry_poll(void)
 {
-	char	b[10];
+	uint8_t	b[10];
 	uint8_t	i;
 
 	if (0u == tele_up || 0u == active_n)
@@ -152,13 +152,13 @@ void telemetry_poll(void)
 	up_next = tick_get() + tele_period_ms[active_n];
 #endif
 
-	b[0] = (char)0xA5;
+	b[0] = 0xA5;
 
 	for (i = 0u; active_n > i; i++)
 	{
 		(void)memcpy(&b[1u + 2u * i], &snap[active_ch[i]], 2);
 	}
 
-	b[1u + 2u * active_n] = (char)0xCC;
-	(void)tty_write(bt, b, (unsigned int)(2u + 2u * active_n));
+	b[1u + 2u * active_n] = 0xCC;
+	(void)tty_write(bt, b, 2u + 2u * active_n);
 }

@@ -58,7 +58,7 @@ void stp23l_feed(struct stp23l *s)
 	unsigned char	buf[32];
 	int				n;
 
-	while (0 < (n = tty_read(&s->io, (char *)buf, sizeof(buf))))
+	while (0 < (n = tty_read(&s->io, buf, sizeof(buf))))
 	{
 		(void)deframer_feed(&s->dfr, buf, (unsigned short)n, tick_get_cyc());
 	}

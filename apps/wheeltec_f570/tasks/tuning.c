@@ -60,7 +60,7 @@ static void tune_set_handle(const struct btproto_rec *r, struct tty *bt)
 
 	if (0 < len)
 	{
-		tty_write(bt, (const char *)out, (unsigned int)len);
+		tty_write(bt, out, len);
 	}
 }
 
@@ -74,7 +74,7 @@ static void tune_get_handle(const struct btproto_rec *r, struct tty *bt)
 
 	if (0 < len)
 	{
-		tty_write(bt, (const char *)out, (unsigned int)len);
+		tty_write(bt, out, len);
 	}
 }
 
@@ -88,7 +88,7 @@ void tuning_poll(struct tty *bt)
 	unsigned char	chunk[64];
 	int				n;
 
-	while (0 < (n = tty_read(bt, (char *)chunk, sizeof(chunk))))
+	while (0 < (n = tty_read(bt, chunk, sizeof(chunk))))
 	{
 		btproto_feed(&proto, chunk, (unsigned short)n);
 	}

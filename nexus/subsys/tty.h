@@ -58,33 +58,33 @@ struct tty
 	enum tty_mode			 mode;
 #if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
 	struct fifo				 rx_que;
-	unsigned char			*rx_buf;
-	unsigned int			 rx_len;
+	uint8_t					*rx_buf;
+	uint32_t				 rx_len;
 	struct fifo				 tx_que;
-	unsigned char			*tx_buf;
-	unsigned int			 tx_len;
+	uint8_t					*tx_buf;
+	uint32_t				 tx_len;
 	uint32_t				 rx_drop;
 	uint32_t				 tx_drop;
 #endif
 #ifdef CONFIG_UART_DMA
 	volatile uint32_t		 tx_idle;
-	unsigned char			*dma_tx_buf;
-	unsigned int			 dma_tx_len;
-	unsigned char			*dma_rx_buf;
-	unsigned int			 dma_rx_len;
+	uint8_t					*dma_tx_buf;
+	uint32_t				 dma_tx_len;
+	uint8_t					*dma_rx_buf;
+	uint32_t				 dma_rx_len;
 #endif
-	unsigned int			 line_len;
+	uint32_t				 line_len;
 	uint8_t					 line_ovf;
 	uint8_t					 lflag;
 };
 
 int	tty_init(struct tty *t);
-int	tty_write(struct tty *t, const char *buf, unsigned int len);
-int tty_read(struct tty *t, char *buf, unsigned int len);
+int	tty_write(struct tty *t, const uint8_t *buf, uint32_t len);
+int tty_read(struct tty *t, uint8_t *buf, uint32_t len);
 void		tty_lflag_set(struct tty *t, uint8_t bits);
 void		tty_lflag_clr(struct tty *t, uint8_t bits);
 int	tty_getc(struct tty *t);
-int	tty_getline(struct tty *t, char *buf, unsigned int len);
+int	tty_getline(struct tty *t, char *buf, uint32_t len);
 #if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
 int			tty_idle(struct tty *t);
 uint32_t	tty_rx_drop(const struct tty *t);

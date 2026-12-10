@@ -76,10 +76,9 @@ static void tty_isr(const struct uart_port *p, void *ud)
 	}
 }
 
-static unsigned int tty_irq_write(struct tty *t, const char *buf,
-		unsigned int len)
+static uint32_t tty_irq_write(struct tty *t, const uint8_t *buf, uint32_t len)
 {
-	unsigned int n;
+	uint32_t n;
 
 	n = fifo_enqueue(&t->tx_que, buf, len);
 	t->tx_drop += len - n;
@@ -96,7 +95,7 @@ static unsigned int tty_irq_write(struct tty *t, const char *buf,
 #ifdef CONFIG_UART_DMA
 static void tty_async_submit(struct tty *t)
 {
-	unsigned int n;
+	uint32_t n;
 
 	n = fifo_dequeue(&t->tx_que, t->dma_tx_buf, t->dma_tx_len);
 
@@ -113,7 +112,7 @@ static void tty_async_event(const struct uart_port *p,
 		const struct uart_event *evt, void *ud)
 {
 	struct tty *t = ud;
-	unsigned int n;
+	uint32_t n;
 
 	(void)p;
 
@@ -136,11 +135,10 @@ static void tty_async_event(const struct uart_port *p,
 	}
 }
 
-static unsigned int tty_async_write(struct tty *t, const char *buf,
-		unsigned int len)
+static uint32_t tty_async_write(struct tty *t, const uint8_t *buf, uint32_t len)
 {
 	unsigned int key;
-	unsigned int n;
+	uint32_t n;
 
 	n = fifo_enqueue(&t->tx_que, buf, len);
 	t->tx_drop += len - n;
@@ -167,7 +165,7 @@ static unsigned int tty_async_write(struct tty *t, const char *buf,
 }
 #endif
 
-int tty_write(struct tty *t, const char *buf, unsigned int len)
+int tty_write(struct tty *t, const uint8_t *buf, uint32_t len)
 {
 #ifdef CONFIG_UART_DMA
 	if (TTY_ASYNC == t->mode)
@@ -182,10 +180,10 @@ int tty_write(struct tty *t, const char *buf, unsigned int len)
 	}
 #endif
 
-	return uart_poll_write(t->dev->port, (const uint8_t *)buf, len);
+	return uart_poll_write(t->dev->port, buf, len);
 }
 
-int tty_read(struct tty *t, char *buf, unsigned int len)
+int tty_read(struct tty *t, uint8_t *buf, uint32_t len)
 {
 #if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
 	if (TTY_POLL != t->mode)
@@ -193,7 +191,7 @@ int tty_read(struct tty *t, char *buf, unsigned int len)
 		return (int)fifo_dequeue(&t->rx_que, buf, len);
 	}
 #endif
-	return uart_poll_read(t->dev->port, (uint8_t *)buf, len);
+	return uart_poll_read(t->dev->port, buf, len);
 }
 
 void tty_lflag_set(struct tty *t, uint8_t bits)
@@ -294,9 +292,10 @@ int tty_getc(struct tty *t)
 	}
 }
 
-int tty_getline(struct tty *t, char *buf, unsigned int len)
+int tty_getline(struct tty *t, char *buf, uint32_t len)
 {
-	static const char err_line[] = "ERR line too long\r\n";
+	static const uint8_t err_line[] = "ERR line too long\r\n";
+	static const uint8_t crlf[] = "\r\n";
 	int c;
 
 	if (len < 2u)
@@ -306,13 +305,13 @@ int tty_getline(struct tty *t, char *buf, unsigned int len)
 
 	while (-EAGAIN != (c = tty_getc(t)))
 	{
-		char ch = (char)c;
+		uint8_t ch = (uint8_t)c;
 
 		if (('\r' == ch) || ('\n' == ch))
 		{
 			if (t->lflag & TTY_LFLAG_ECHO)
 			{
-				tty_write(t, "\r\n", 2u);
+				tty_write(t, crlf, 2u);
 			}
 
 			if (t->line_ovf)

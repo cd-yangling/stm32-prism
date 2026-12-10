@@ -221,7 +221,7 @@ void telemetry_push(struct tty *bt)
 	flen = tlm_fields_build(fields_buf);
 	len = bttlm_dat_psh_build(out, seq,
 			tick_get_cyc() / tick_cyc_per_us(), fields_buf, flen);
-	tty_write(bt, (const char *)out, (unsigned int)len);
+	tty_write(bt, out, len);
 
 	seq++;
 	deadline_cyc = tick_get_cyc() + interval_cyc;

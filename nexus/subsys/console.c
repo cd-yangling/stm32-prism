@@ -32,6 +32,7 @@
 
 /* Copyright (C) 2026 YangLing */
 
+#include <stdint.h>
 #include <stdio.h>
 #include "subsys/tty.h"
 #include "subsys/console.h"
@@ -40,7 +41,7 @@ static struct tty *con;
 
 static void console_putc(char c)
 {
-	(void)tty_write(con, &c, 1u);
+	(void)tty_write(con, (const uint8_t *)&c, 1u);
 }
 
 int console_attach(struct tty *t)

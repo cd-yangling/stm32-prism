@@ -117,7 +117,7 @@ static struct tty *bt;
 
 static int bt_puts(const char *s)
 {
-	return tty_write(bt, s, (unsigned int)strlen(s));
+	return tty_write(bt, (const uint8_t *)s, strlen(s));
 }
 
 static char bt_line[64];
