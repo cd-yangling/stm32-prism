@@ -33,24 +33,41 @@
 /* Copyright (C) 2026 YangLing */
 
 #include <stddef.h>
+#include "tick.h"
 #include "lib/deframer.h"
 #include "lib/gadget/util.h"
+#include "subsys/tty.h"
 #include "dev/sensor/stp23l.h"
 
 int stp23l_init(struct stp23l *s)
 {
-	return strm_deframer_init(&s->io);
+	int	r;
+
+	r = deframer_init(&s->dfr, s->dfr_cfg);
+
+	if (0 != r)
+	{
+		return r;
+	}
+
+	return tty_init(&s->io);
 }
 
 void stp23l_feed(struct stp23l *s)
 {
-	strm_deframer_feed(&s->io);
+	unsigned char	buf[32];
+	int				n;
+
+	while (0 < (n = tty_read(&s->io, (char *)buf, sizeof(buf))))
+	{
+		(void)deframer_feed(&s->dfr, buf, (unsigned short)n, tick_get_cyc());
+	}
 }
 
 const struct stp23l_rec *stp23l_peek(struct stp23l *s)
 {
-	const struct deframer_rec *fr = strm_deframer_peek(&s->io);
-	unsigned int n;
+	const struct deframer_rec *	fr = deframer_peek(&s->dfr);
+	unsigned int				n;
 
 	if (NULL == fr)
 	{
@@ -70,17 +87,17 @@ const struct stp23l_rec *stp23l_peek(struct stp23l *s)
 
 void stp23l_advance(struct stp23l *s)
 {
-	strm_deframer_advance(&s->io);
+	deframer_advance(&s->dfr);
 }
 
 #if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
 unsigned int stp23l_rx_drop_get(const struct stp23l *s)
 {
-	return strm_deframer_rx_drop_get(&s->io);
+	return tty_rx_drop(&s->io);
 }
 #endif
 
 unsigned int stp23l_frame_drop_get(const struct stp23l *s)
 {
-	return strm_deframer_frame_drop_get(&s->io);
+	return deframer_fail_get(&s->dfr);
 }

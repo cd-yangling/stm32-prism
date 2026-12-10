@@ -164,20 +164,41 @@ static const struct deframer_cfg oflow_dfr_cfg =
 	.has_tail	= 1u,
 	.tail_val	= 0x55u,
 };
+#if defined(CONFIG_USART3_IRQ) || defined(CONFIG_USART3_DMA) || defined(CONFIG_USART3_DMA_RX)
+static unsigned char oflow_rx_buf[256];
+static unsigned char oflow_tx_buf[16];
+#endif
+#if defined(CONFIG_USART3_DMA) || defined(CONFIG_USART3_DMA_RX)
+static unsigned char oflow_dma_tx_buf[16];
+static unsigned char oflow_dma_rx_buf[64];
+#endif
+
 static struct lc307 oflow_sen =
 {
 	.io			=
 	{
 		.dev	= &oflow_dev,
-		.dfr_cfg= &oflow_dfr_cfg,
 #if defined(CONFIG_USART3_DMA) || defined(CONFIG_USART3_DMA_RX)
-		.mode	= STRM_DEFRAMER_ASYNC,
+		.mode	= TTY_ASYNC,
 #elif defined(CONFIG_USART3_IRQ)
-		.mode	= STRM_DEFRAMER_IRQ,
+		.mode	= TTY_IRQ,
 #else
-		.mode	= STRM_DEFRAMER_POLL,
+		.mode	= TTY_POLL,
+#endif
+#if defined(CONFIG_USART3_IRQ) || defined(CONFIG_USART3_DMA) || defined(CONFIG_USART3_DMA_RX)
+		.rx_buf	= oflow_rx_buf,
+		.rx_len	= sizeof(oflow_rx_buf),
+		.tx_buf	= oflow_tx_buf,
+		.tx_len	= sizeof(oflow_tx_buf),
+#endif
+#if defined(CONFIG_USART3_DMA) || defined(CONFIG_USART3_DMA_RX)
+		.dma_tx_buf	= oflow_dma_tx_buf,
+		.dma_tx_len	= sizeof(oflow_dma_tx_buf),
+		.dma_rx_buf	= oflow_dma_rx_buf,
+		.dma_rx_len	= sizeof(oflow_dma_rx_buf),
 #endif
 	},
+	.dfr_cfg	= &oflow_dfr_cfg,
 };
 #define	BOARD_OFLOW	(&oflow_sen)
 #else
@@ -221,20 +242,41 @@ static const struct deframer_cfg laser_dfr_cfg =
 	.has_tail	= 0u,
 	.tail_val	= 0u,
 };
+#if defined(CONFIG_UART5_IRQ) || defined(CONFIG_UART5_DMA) || defined(CONFIG_UART5_DMA_RX)
+static unsigned char laser_rx_buf[256];
+static unsigned char laser_tx_buf[16];
+#endif
+#if defined(CONFIG_UART5_DMA) || defined(CONFIG_UART5_DMA_RX)
+static unsigned char laser_dma_tx_buf[16];
+static unsigned char laser_dma_rx_buf[64];
+#endif
+
 static struct stp23l laser_sen =
 {
 	.io			=
 	{
 		.dev	= &laser_dev,
-		.dfr_cfg= &laser_dfr_cfg,
 #if defined(CONFIG_UART5_DMA) || defined(CONFIG_UART5_DMA_RX)
-		.mode	= STRM_DEFRAMER_ASYNC,
+		.mode	= TTY_ASYNC,
 #elif defined(CONFIG_UART5_IRQ)
-		.mode	= STRM_DEFRAMER_IRQ,
+		.mode	= TTY_IRQ,
 #else
-		.mode	= STRM_DEFRAMER_POLL,
+		.mode	= TTY_POLL,
+#endif
+#if defined(CONFIG_UART5_IRQ) || defined(CONFIG_UART5_DMA) || defined(CONFIG_UART5_DMA_RX)
+		.rx_buf	= laser_rx_buf,
+		.rx_len	= sizeof(laser_rx_buf),
+		.tx_buf	= laser_tx_buf,
+		.tx_len	= sizeof(laser_tx_buf),
+#endif
+#if defined(CONFIG_UART5_DMA) || defined(CONFIG_UART5_DMA_RX)
+		.dma_tx_buf	= laser_dma_tx_buf,
+		.dma_tx_len	= sizeof(laser_dma_tx_buf),
+		.dma_rx_buf	= laser_dma_rx_buf,
+		.dma_rx_len	= sizeof(laser_dma_rx_buf),
 #endif
 	},
+	.dfr_cfg	= &laser_dfr_cfg,
 };
 #define	BOARD_LASER	(&laser_sen)
 #else

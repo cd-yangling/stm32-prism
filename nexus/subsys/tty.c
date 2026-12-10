@@ -185,6 +185,17 @@ int tty_write(struct tty *t, const char *buf, unsigned int len)
 	return uart_poll_write(t->dev->port, (const uint8_t *)buf, len);
 }
 
+int tty_read(struct tty *t, char *buf, unsigned int len)
+{
+#if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
+	if (TTY_POLL != t->mode)
+	{
+		return (int)fifo_dequeue(&t->rx_que, buf, len);
+	}
+#endif
+	return uart_poll_read(t->dev->port, (uint8_t *)buf, len);
+}
+
 void tty_lflag_set(struct tty *t, uint8_t bits)
 {
 	t->lflag |= bits;
@@ -353,7 +364,7 @@ int tty_idle(struct tty *t)
 	return 1;
 }
 
-uint32_t tty_rx_drop(struct tty *t)
+uint32_t tty_rx_drop(const struct tty *t)
 {
 	return t->rx_drop;
 }

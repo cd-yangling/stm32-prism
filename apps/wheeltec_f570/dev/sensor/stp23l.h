@@ -35,19 +35,22 @@
 #ifndef	__APPS_WHEELTEC_F570_DEV_SENSOR_STP23L_HEADER__
 #define	__APPS_WHEELTEC_F570_DEV_SENSOR_STP23L_HEADER__
 
-#include "dev/strm_deframer.h"
+#include "lib/deframer.h"
+#include "subsys/tty.h"
 
 struct stp23l_rec
 {
-	short					dist_mm[12];
-	unsigned char			quality[12];
-	unsigned int			ts;
+	short						dist_mm[12];
+	unsigned char				quality[12];
+	unsigned int				ts;
 };
 
 struct stp23l
 {
-	struct strm_deframer	io;
-	struct stp23l_rec		rec;
+	struct tty					io;
+	const struct deframer_cfg*	dfr_cfg;
+	struct deframer				dfr;
+	struct stp23l_rec			rec;
 };
 
 int							stp23l_init(struct stp23l *s);

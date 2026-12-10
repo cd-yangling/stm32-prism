@@ -80,13 +80,14 @@ struct tty
 
 int	tty_init(struct tty *t);
 int	tty_write(struct tty *t, const char *buf, unsigned int len);
+int tty_read(struct tty *t, char *buf, unsigned int len);
 void		tty_lflag_set(struct tty *t, uint8_t bits);
 void		tty_lflag_clr(struct tty *t, uint8_t bits);
 int	tty_getc(struct tty *t);
 int	tty_getline(struct tty *t, char *buf, unsigned int len);
 #if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
 int			tty_idle(struct tty *t);
-uint32_t	tty_rx_drop(struct tty *t);
+uint32_t	tty_rx_drop(const struct tty *t);
 uint32_t	tty_tx_drop(struct tty *t);
 #endif
 

@@ -130,6 +130,7 @@ struct uart_dev
 int  uart_dev_init(const struct uart_dev *d, const struct uart_pins *pins);
 void uart_poll_putc(const struct uart_port *p, uint8_t c);
 int  uart_poll_write(const struct uart_port *p, const uint8_t *buf, uint32_t len);
+int  uart_poll_read(const struct uart_port *p, uint8_t *buf, uint32_t len);
 int  uart_poll_getc(const struct uart_port *p, uint8_t *c);
 
 #ifdef CONFIG_UART_IRQ

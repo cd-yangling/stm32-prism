@@ -16,7 +16,6 @@ PROJ_DEFS  = -DAPP_OFFSET=$(APP_OFFSET)
 PROJ_SRC   = main.c board.c
 PROJ_SRC  += lib/deframer.c
 PROJ_SRC  += lib/gamepad_decode.c
-PROJ_SRC  += dev/strm_deframer.c
 PROJ_SRC  += dev/esc.c
 PROJ_SRC  += dev/sensor/lc307.c
 PROJ_SRC  += dev/sensor/stp23l.c

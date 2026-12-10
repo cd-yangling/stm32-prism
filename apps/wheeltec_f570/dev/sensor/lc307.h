@@ -35,22 +35,25 @@
 #ifndef	__APPS_WHEELTEC_F570_DEV_SENSOR_LC307_HEADER__
 #define	__APPS_WHEELTEC_F570_DEV_SENSOR_LC307_HEADER__
 
-#include "dev/strm_deframer.h"
+#include "lib/deframer.h"
+#include "subsys/tty.h"
 
 struct lc307_rec
 {
-	short					flowx;
-	short					flowy;
-	unsigned short			dt_us;
-	unsigned char			valid;
-	unsigned char			ver;
-	unsigned int			ts;
+	short						flowx;
+	short						flowy;
+	unsigned short				dt_us;
+	unsigned char				valid;
+	unsigned char				ver;
+	unsigned int				ts;
 };
 
 struct lc307
 {
-	struct strm_deframer	io;
-	struct lc307_rec		rec;
+	struct tty					io;
+	const struct deframer_cfg*	dfr_cfg;
+	struct deframer				dfr;
+	struct lc307_rec			rec;
 };
 
 int							lc307_init(struct lc307 *s);

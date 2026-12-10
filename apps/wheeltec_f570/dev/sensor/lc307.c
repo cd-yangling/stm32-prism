@@ -38,6 +38,7 @@
 #include "pal/uart.h"
 #include "lib/deframer.h"
 #include "lib/gadget/util.h"
+#include "subsys/tty.h"
 #include "dev/sensor/lc307.h"
 
 static const unsigned char tab_bf3901[] =
@@ -100,7 +101,7 @@ int lc307_init(struct lc307 *s)
 	unsigned int i;
 	int r;
 
-	(void)deframer_init(&s->io.dfr, s->io.dfr_cfg);
+	(void)deframer_init(&s->dfr, s->dfr_cfg);
 
 	while (!tick_expired(deadline))
 	{
@@ -108,9 +109,9 @@ int lc307_init(struct lc307 *s)
 
 		if (0 == uart_poll_getc(s->io.dev->port, &c))
 		{
-			if (0 < deframer_feed(&s->io.dfr, &c, 1u, 0u))
+			if (0 < deframer_feed(&s->dfr, &c, 1u, 0u))
 			{
-				return strm_deframer_init(&s->io);
+				return tty_init(&s->io);
 			}
 		}
 	}
@@ -148,17 +149,23 @@ int lc307_init(struct lc307 *s)
 		(void)uart_poll_write(s->io.dev->port, &close, 1u);
 	}
 
-	return strm_deframer_init(&s->io);
+	return tty_init(&s->io);
 }
 
 void lc307_feed(struct lc307 *s)
 {
-	strm_deframer_feed(&s->io);
+	unsigned char	buf[32];
+	int				n;
+
+	while (0 < (n = tty_read(&s->io, (char *)buf, sizeof(buf))))
+	{
+		(void)deframer_feed(&s->dfr, buf, (unsigned short)n, tick_get_cyc());
+	}
 }
 
 const struct lc307_rec *lc307_peek(struct lc307 *s)
 {
-	const struct deframer_rec *fr = strm_deframer_peek(&s->io);
+	const struct deframer_rec *fr = deframer_peek(&s->dfr);
 
 	if (NULL == fr)
 	{
@@ -177,7 +184,7 @@ const struct lc307_rec *lc307_peek(struct lc307 *s)
 
 void lc307_advance(struct lc307 *s)
 {
-	strm_deframer_advance(&s->io);
+	deframer_advance(&s->dfr);
 }
 
 float lc307_flow_rad(short flowv, unsigned short dt_us)
@@ -193,11 +200,11 @@ float lc307_flow_rad(short flowv, unsigned short dt_us)
 #if defined(CONFIG_UART_IRQ) || defined(CONFIG_UART_DMA)
 unsigned int lc307_rx_drop_get(const struct lc307 *s)
 {
-	return strm_deframer_rx_drop_get(&s->io);
+	return tty_rx_drop(&s->io);
 }
 #endif
 
 unsigned int lc307_frame_drop_get(const struct lc307 *s)
 {
-	return strm_deframer_frame_drop_get(&s->io);
+	return deframer_fail_get(&s->dfr);
 }

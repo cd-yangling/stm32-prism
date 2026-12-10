@@ -66,6 +66,24 @@ int uart_poll_write(const struct uart_port *p, const uint8_t *buf, uint32_t len)
 	return (int)i;
 }
 
+int uart_poll_read(const struct uart_port *p, uint8_t *buf, uint32_t len)
+{
+	uint32_t i;
+
+	if ((uint32_t)INT_MAX < len)
+	{
+		len = (uint32_t)INT_MAX;
+	}
+
+	for (i = 0; i < len; i++)
+	{
+		if (0 != p->ops->poll_in(p, &buf[i]))
+			break;
+	}
+
+	return (int)i;
+}
+
 int uart_poll_getc(const struct uart_port *p, uint8_t *c)
 {
 	return p->ops->poll_in(p, c);

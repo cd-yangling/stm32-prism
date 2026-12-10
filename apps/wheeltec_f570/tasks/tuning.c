@@ -86,22 +86,9 @@ void tuning_init(void)
 void tuning_poll(struct tty *bt)
 {
 	unsigned char	chunk[64];
-	unsigned int	n = 0u;
-	int				c;
+	int				n;
 
-	while (0 <= (c = tty_getc(bt)))
-	{
-		chunk[n] = (unsigned char)c;
-		n++;
-
-		if ((unsigned int)sizeof(chunk) <= n)
-		{
-			btproto_feed(&proto, chunk, (unsigned short)n);
-			n = 0u;
-		}
-	}
-
-	if (0u != n)
+	while (0 < (n = tty_read(bt, (char *)chunk, sizeof(chunk))))
 	{
 		btproto_feed(&proto, chunk, (unsigned short)n);
 	}
