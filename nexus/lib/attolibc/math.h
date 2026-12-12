@@ -38,4 +38,8 @@
 typedef	float	float_t;
 typedef	double	double_t;
 
+float sqrtf(float x);
+
+#define	signbit(x)	__builtin_signbit(x)
+
 #endif	//	__NEXUS_LIB_ATTOLIBC_MATH_HEADER__
