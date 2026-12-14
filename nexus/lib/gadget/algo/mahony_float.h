@@ -55,10 +55,6 @@ float mahony_cosf(float x);
 float mahony_atan2f(float y, float x);
 float mahony_rsqrtf(float x);
 
-#ifndef	MAHONY_PI
-#define	MAHONY_PI		3.14159265358979323846f
-#endif
-
 #if (defined(CONFIG_MAHONY_INTEGRAL_EULER_1ST)   \
 	+ defined(CONFIG_MAHONY_INTEGRAL_TAYLOR_2ND) \
 	+ defined(CONFIG_MAHONY_INTEGRAL_EXP_MAP)) > 1
@@ -86,12 +82,12 @@ struct mahony_filter
 #define MAHONY_AXIS_ROLL		(1u << 1)
 #define MAHONY_AXIS_YAW			(1u << 2)
 
-/*	欧拉角 (单位: 度) */
+/*	欧拉角 (单位: rad) */
 struct mahony_angles
 {
-	float roll_deg;             /* 横滚角 (-180度 ~ +180度) */
-	float pitch_deg;            /* 俯仰角 (-90度 ~ +90度) */
-	float yaw_deg;              /* 偏航角 (-180度 ~ +180度) */
+	float roll_rad;             /* 横滚角 (-pi ~ +pi) */
+	float pitch_rad;            /* 俯仰角 (-pi/2 ~ +pi/2) */
+	float yaw_rad;              /* 偏航角 (-pi ~ +pi) */
 };
 
 
@@ -208,9 +204,9 @@ static __attribute__((unused)) void mahony_filter_init(struct mahony_filter *mf)
 static __attribute__((unused)) void mahony_filter_init_from_angles(
 	struct mahony_filter *mf, const struct mahony_angles *angles)
 {
-	float half_r = 0.5f * angles->roll_deg  * (MAHONY_PI / 180.0f);
-	float half_p = 0.5f * angles->pitch_deg * (MAHONY_PI / 180.0f);
-	float half_y = 0.5f * angles->yaw_deg   * (MAHONY_PI / 180.0f);
+	float half_r = 0.5f * angles->roll_rad;
+	float half_p = 0.5f * angles->pitch_rad;
+	float half_y = 0.5f * angles->yaw_rad;
 
 	float sr = mahony_sinf(half_r), cr = mahony_cosf(half_r);
 	float sp = mahony_sinf(half_p), cp = mahony_cosf(half_p);
@@ -348,7 +344,7 @@ static inline void mahony_filter_get_euler(
 
 	if (axis & MAHONY_AXIS_ROLL)
 	{
-		angles->roll_deg  = mahony_atan2f(r_num, r_den) * (180.0f / MAHONY_PI);
+		angles->roll_rad  = mahony_atan2f(r_num, r_den);
 	}
 
 	if (axis & MAHONY_AXIS_PITCH)
@@ -356,7 +352,7 @@ static inline void mahony_filter_get_euler(
 		float p_sin = 2.0f * (q0 * q2 - q1 * q3);
 		float p_cos = mahony_sqrtf(r_num * r_num + r_den * r_den);
 
-		angles->pitch_deg = mahony_atan2f(p_sin, p_cos) * (180.0f / MAHONY_PI);
+		angles->pitch_rad = mahony_atan2f(p_sin, p_cos);
 	}
 
 	if (axis & MAHONY_AXIS_YAW)
@@ -364,7 +360,7 @@ static inline void mahony_filter_get_euler(
 		float y_num = 2.0f * (q0 * q3 + q1 * q2);
 		float y_den = 1.0f - 2.0f * (q2 * q2 + q3 * q3);
 
-		angles->yaw_deg = mahony_atan2f(y_num, y_den) * (180.0f / MAHONY_PI);
+		angles->yaw_rad = mahony_atan2f(y_num, y_den);
 	}
 }
 

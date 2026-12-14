@@ -33,14 +33,19 @@
 /* Copyright (C) 2026 YangLing */
 
 
+#ifndef	__NEXUS_LIB_GADGET_UTIL_MATH_HEADER__
+#define	__NEXUS_LIB_GADGET_UTIL_MATH_HEADER__
 
-#include <stdint.h>
-#include "lib/gadget/imu_math.h"
-#include "lib/gadget/algo/mahony_float.h"
+#define	GADGET_PI_FLT		3.14159265358979323846f
 
-float mahony_atan2f(float y, float x)
+static inline float rad_to_deg_flt(float rad)
 {
-	int32_t deg = cordic_atan2((int32_t)(y * 1048576.0f), (int32_t)(x * 1048576.0f));
-
-	return (float)deg * (3.14159265f / 18000.0f);
+	return rad * (180.0f / GADGET_PI_FLT);
 }
+
+static inline float deg_to_rad_flt(float deg)
+{
+	return deg * (GADGET_PI_FLT / 180.0f);
+}
+
+#endif	/*	__NEXUS_LIB_GADGET_UTIL_MATH_HEADER__	*/

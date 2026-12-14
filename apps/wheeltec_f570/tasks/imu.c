@@ -67,7 +67,7 @@ static const struct sensor_trigger drdy_trig =
 };
 #define	IMU_DRDY_MAX_US			50000u
 #else
-static uint32_t deadline_cyc;
+static uint32_t sample_deadline_cyc;
 #define	IMU_SAMPLE_HZ			225u
 #endif
 
@@ -159,12 +159,12 @@ static int imu_sample_due(float *dt)
 		}
 	}
 #else
-	if (!tick_expired_cyc(deadline_cyc))
+	if (!tick_expired_cyc(sample_deadline_cyc))
 	{
 		return 0;
 	}
 
-	deadline_cyc += (tick_cyc_per_us() * 1000000u + IMU_SAMPLE_HZ / 2u) / IMU_SAMPLE_HZ;
+	sample_deadline_cyc += (tick_cyc_per_us() * 1000000u + IMU_SAMPLE_HZ / 2u) / IMU_SAMPLE_HZ;
 	*dt = (1.0f / (float)IMU_SAMPLE_HZ);
 
 	return 1;
@@ -213,9 +213,9 @@ static void attitude_update(const struct imu_sample_dat *isd, float dt)
 	mahony_filter_get_euler(&mf,
 		MAHONY_AXIS_PITCH | MAHONY_AXIS_ROLL | MAHONY_AXIS_YAW, &angles);
 
-	snap.roll_deg	= angles.roll_deg;
-	snap.pitch_deg	= angles.pitch_deg;
-	snap.yaw_deg	= angles.yaw_deg;
+	snap.roll_rad	= angles.roll_rad;
+	snap.pitch_rad	= angles.pitch_rad;
+	snap.yaw_rad	= angles.yaw_rad;
 	snap.gx_rads	= isd->gx;
 	snap.gy_rads	= isd->gy;
 	snap.gz_rads	= isd->gz;
@@ -236,7 +236,7 @@ void imu_init(const struct sensor *imu)
 		(void)buzzer_play(BUZZ_IMU_FAIL);
 	}
 #else
-	deadline_cyc = tick_get_cyc();
+	sample_deadline_cyc = tick_get_cyc();
 #endif
 }
 
@@ -257,15 +257,15 @@ void imu_poll(const struct sensor *imu)
 
 	attitude_update(&dat, dt);
 
-	(void)telemetry_feed(TLM_CH_IMU_ROLL_CD,	(int32_t)(snap.roll_deg * 100.0f));
-	(void)telemetry_feed(TLM_CH_IMU_PITCH_CD,	(int32_t)(snap.pitch_deg * 100.0f));
-	(void)telemetry_feed(TLM_CH_IMU_YAW_CD,		(int32_t)(snap.yaw_deg * 100.0f));
-	(void)telemetry_feed(TLM_CH_IMU_GX_MRADS,	(int32_t)(snap.gx_rads * 1000.0f));	//	rad/s * 1000
-	(void)telemetry_feed(TLM_CH_IMU_GY_MRADS,	(int32_t)(snap.gy_rads * 1000.0f));	//	rad/s * 1000
-	(void)telemetry_feed(TLM_CH_IMU_GZ_MRADS,	(int32_t)(snap.gz_rads * 1000.0f));	//	rad/s * 1000
-	(void)telemetry_feed(TLM_CH_IMU_AX_M2S,		(int32_t)(snap.ax_ms2 * 1000.0f));	//	m/s^2 * 1000
-	(void)telemetry_feed(TLM_CH_IMU_AY_M2S,		(int32_t)(snap.ay_ms2 * 1000.0f));	//	m/s^2 * 1000
-	(void)telemetry_feed(TLM_CH_IMU_AZ_M2S,		(int32_t)(snap.az_ms2 * 1000.0f));	//	m/s^2 * 1000
+	(void)telemetry_feed_flt(TLM_CH_IMU_ROLL_RAD,	snap.roll_rad);
+	(void)telemetry_feed_flt(TLM_CH_IMU_PITCH_RAD,	snap.pitch_rad);
+	(void)telemetry_feed_flt(TLM_CH_IMU_YAW_RAD,	snap.yaw_rad);
+	(void)telemetry_feed_flt(TLM_CH_IMU_GX_RADS,	snap.gx_rads);
+	(void)telemetry_feed_flt(TLM_CH_IMU_GY_RADS,	snap.gy_rads);
+	(void)telemetry_feed_flt(TLM_CH_IMU_GZ_RADS,	snap.gz_rads);
+	(void)telemetry_feed_flt(TLM_CH_IMU_AX_MS2,		snap.ax_ms2);
+	(void)telemetry_feed_flt(TLM_CH_IMU_AY_MS2,		snap.ay_ms2);
+	(void)telemetry_feed_flt(TLM_CH_IMU_AZ_MS2,		snap.az_ms2);
 }
 
 const struct imu_snapshot *imu_snapshot_peek(void)

@@ -52,8 +52,8 @@ void oflow_poll(struct lc307 *s)
 
 	while (NULL != (rec = lc307_peek(s)))
 	{
-		telemetry_feed(TLM_CH_OFLOW_FX_RAD, (int32_t)(lc307_flow_rad(rec->flowx, rec->dt_us) * 1000.0f));
-		telemetry_feed(TLM_CH_OFLOW_FY_RAD, (int32_t)(lc307_flow_rad(rec->flowy, rec->dt_us) * 1000.0f));
+		telemetry_feed_flt(TLM_CH_OFLOW_FX_RAD, lc307_flow_rad(rec->flowx, rec->dt_us));
+		telemetry_feed_flt(TLM_CH_OFLOW_FY_RAD, lc307_flow_rad(rec->flowy, rec->dt_us));
 		lc307_advance(s);
 	}
 }

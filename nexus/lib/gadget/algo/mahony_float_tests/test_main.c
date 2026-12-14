@@ -48,13 +48,13 @@ int main(void)
 	mahony_filter_get_euler(&mf,
 		MAHONY_AXIS_ROLL | MAHONY_AXIS_PITCH | MAHONY_AXIS_YAW, &ang);
 	printf("q %.6f %.6f %.6f %.6f\n", mf.q[0], mf.q[1], mf.q[2], mf.q[3]);
-	printf("euler %.6f %.6f %.6f\n", ang.roll_deg, ang.pitch_deg, ang.yaw_deg);
+	printf("euler %.6f %.6f %.6f\n", ang.roll_rad, ang.pitch_rad, ang.yaw_rad);
 
-	struct mahony_angles init_ang = { 10.0f, -5.0f, 90.0f };
+	struct mahony_angles init_ang = { 0.174533f, -0.087266f, 1.570796f };
 	mahony_filter_init_from_angles(&mf, &init_ang);
 	for (int i = 0; i < 100; i++) { test_update_6dof(&mf); }
 	mahony_filter_get_euler(&mf, MAHONY_AXIS_ROLL, &ang);
 	printf("q6 %.6f %.6f %.6f %.6f\n", mf.q[0], mf.q[1], mf.q[2], mf.q[3]);
-	printf("roll6 %.6f\n", ang.roll_deg);
+	printf("roll6 %.6f\n", ang.roll_rad);
 	return 0;
 }

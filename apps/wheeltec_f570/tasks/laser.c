@@ -60,7 +60,7 @@ void laser_poll(struct stp23l *s)
 			sum += rec->dist_mm[n];
 		}
 
-		telemetry_feed(TLM_CH_LASER_DIST_MM, (int32_t)(sum / 12));
+		telemetry_feed_int(TLM_CH_LASER_DIST_MM, (int32_t)(sum / 12));
 		stp23l_advance(s);
 	}
 }

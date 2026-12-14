@@ -33,6 +33,7 @@
 /* Copyright (C) 2026 YangLing */
 
 #include <stdint.h>
+#include <string.h>
 
 #include "tick.h"
 #include "subsys/tty.h"
@@ -50,7 +51,9 @@
 struct tlm_ch_def
 {
 	uint8_t					width;
-	int						(*feed)(uint8_t ch, int32_t val);
+	uint8_t					is_flt;
+	int						(*feed_int)(uint8_t ch, int32_t val);
+	int						(*feed_flt)(uint8_t ch, float val);
 };
 
 static uint64_t				mask;
@@ -59,9 +62,16 @@ static uint32_t				deadline_cyc;
 static uint8_t				seq;
 static int32_t				slots[64];
 
-static int tlm_feed_plain(uint8_t ch, int32_t val)
+static int tlm_feed_plain_int(uint8_t ch, int32_t val)
 {
 	slots[ch] = val;
+
+	return 0;
+}
+
+static int tlm_feed_plain_flt(uint8_t ch, float val)
+{
+	memcpy(&slots[ch], &val, sizeof(val));
 
 	return 0;
 }
@@ -88,21 +98,21 @@ static int tlm_feed_reject(uint8_t ch, int32_t val)
 
 static const struct tlm_ch_def chans[64] =
 {
-	[TLM_CH_VBAT]			= { .width = 2u, .feed = tlm_feed_plain },
-	[TLM_CH_CUR_LOAD]		= { .width = 4u, .feed = tlm_feed_cur_load },
-	[TLM_CH_MAX_LOAD]		= { .width = 4u, .feed = tlm_feed_reject },
-	[TLM_CH_OFLOW_FX_RAD]	= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_OFLOW_FY_RAD]	= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_LASER_DIST_MM]	= { .width = 2u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_ROLL_CD]	= { .width = 2u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_PITCH_CD]	= { .width = 2u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_YAW_CD]		= { .width = 2u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_GX_MRADS]	= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_GY_MRADS]	= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_GZ_MRADS]	= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_AX_M2S]		= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_AY_M2S]		= { .width = 4u, .feed = tlm_feed_plain },
-	[TLM_CH_IMU_AZ_M2S]		= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_VBAT]			= { .width = 2u, .is_flt = 0u, .feed_int = tlm_feed_plain_int },
+	[TLM_CH_CUR_LOAD]		= { .width = 4u, .is_flt = 0u, .feed_int = tlm_feed_cur_load },
+	[TLM_CH_MAX_LOAD]		= { .width = 4u, .is_flt = 0u, .feed_int = tlm_feed_reject },
+	[TLM_CH_OFLOW_FX_RAD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_OFLOW_FY_RAD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_LASER_DIST_MM]	= { .width = 2u, .is_flt = 0u, .feed_int = tlm_feed_plain_int },
+	[TLM_CH_IMU_ROLL_RAD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_PITCH_RAD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_YAW_RAD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_GX_RADS]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_GY_RADS]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_GZ_RADS]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_AX_MS2]		= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_AY_MS2]		= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_IMU_AZ_MS2]		= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
 };
 
 static uint32_t tlm_interval_calc(uint64_t m, uint32_t baud)
@@ -186,11 +196,21 @@ void telemetry_init(void)
 	seq = 0u;
 }
 
-int telemetry_feed(uint8_t ch, int32_t val)
+int telemetry_feed_int(uint8_t ch, int32_t val)
 {
 	if (TLM_CH_N > ch)
 	{
-		return chans[ch].feed(ch, val);
+		return chans[ch].feed_int ? chans[ch].feed_int(ch, val) : -EINVAL;
+	}
+
+	return -EINVAL;
+}
+
+int telemetry_feed_flt(uint8_t ch, float val)
+{
+	if (TLM_CH_N > ch)
+	{
+		return chans[ch].feed_flt ? chans[ch].feed_flt(ch, val) : -EINVAL;
 	}
 
 	return -EINVAL;

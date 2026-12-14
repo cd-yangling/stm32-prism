@@ -115,7 +115,7 @@ void battery_poll(const struct sensor *vbat)
 		else
 		{
 			last_mv = sum_mv / n_ok;
-			(void)telemetry_feed(TLM_CH_VBAT, (int32_t)last_mv);
+			(void)telemetry_feed_int(TLM_CH_VBAT, (int32_t)last_mv);
 
 			if (last_mv < BAT_VBAT_LOW_MV)
 			{

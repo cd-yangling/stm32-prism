@@ -47,20 +47,21 @@ enum tlm_ch
 	TLM_CH_OFLOW_FX_RAD		= 3,
 	TLM_CH_OFLOW_FY_RAD		= 4,
 	TLM_CH_LASER_DIST_MM	= 5,
-	TLM_CH_IMU_ROLL_CD		= 6,
-	TLM_CH_IMU_PITCH_CD		= 7,
-	TLM_CH_IMU_YAW_CD		= 8,
-	TLM_CH_IMU_GX_MRADS		= 9,
-	TLM_CH_IMU_GY_MRADS		= 10,
-	TLM_CH_IMU_GZ_MRADS		= 11,
-	TLM_CH_IMU_AX_M2S		= 12,
-	TLM_CH_IMU_AY_M2S		= 13,
-	TLM_CH_IMU_AZ_M2S		= 14,
+	TLM_CH_IMU_ROLL_RAD		= 6,
+	TLM_CH_IMU_PITCH_RAD	= 7,
+	TLM_CH_IMU_YAW_RAD		= 8,
+	TLM_CH_IMU_GX_RADS		= 9,
+	TLM_CH_IMU_GY_RADS		= 10,
+	TLM_CH_IMU_GZ_RADS		= 11,
+	TLM_CH_IMU_AX_MS2		= 12,
+	TLM_CH_IMU_AY_MS2		= 13,
+	TLM_CH_IMU_AZ_MS2		= 14,
 	TLM_CH_N,
 };
 
 void telemetry_init(void);
-int telemetry_feed(uint8_t ch, int32_t val);
+int telemetry_feed_int(uint8_t ch, int32_t val);
+int telemetry_feed_flt(uint8_t ch, float val);
 void telemetry_push(struct tty *bt);
 int telemetry_mask_apply(uint8_t len, const unsigned char *val);
 int telemetry_mask_query(unsigned char *buf, unsigned int cap);

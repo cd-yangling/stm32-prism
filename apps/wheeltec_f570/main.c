@@ -330,7 +330,7 @@ int main(void)
 		battery_poll(board.vbat_sen);
 		buzzer_poll(board.buzzer);
 
-		(void)telemetry_feed(TLM_CH_CUR_LOAD,
+		(void)telemetry_feed_int(TLM_CH_CUR_LOAD,
 				(int32_t)((tick_get_cyc() - cyc0) / tick_cyc_per_us()));
 	}
 }

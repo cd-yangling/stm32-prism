@@ -43,9 +43,9 @@ struct sensor;
 
 struct imu_snapshot
 {
-	float		roll_deg;
-	float		pitch_deg;
-	float		yaw_deg;
+	float		roll_rad;
+	float		pitch_rad;
+	float		yaw_rad;
 	float		gx_rads;
 	float		gy_rads;
 	float		gz_rads;
