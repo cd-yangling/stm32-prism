@@ -78,11 +78,6 @@ void SysTick_Handler(void)
 	HAL_IncTick();
 }
 
-void tick_init(void)
-{
-	dwt_calibrate();
-}
-
 #else
 
 static volatile uint32_t tick_count;
@@ -97,14 +92,14 @@ void SysTick_Handler(void)
 	tick_count++;
 }
 
+#endif
+
 void tick_init(void)
 {
 	SysTick_Config(SYSCLK_HZ / 1000U);
 	NVIC_SetPriority(SysTick_IRQn, IRQ_PRIO_SYSTICK);
 	dwt_calibrate();
 }
-
-#endif
 
 uint32_t tick_get_cyc(void)
 {
