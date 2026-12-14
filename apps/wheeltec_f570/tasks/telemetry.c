@@ -94,6 +94,15 @@ static const struct tlm_ch_def chans[64] =
 	[TLM_CH_OFLOW_FX_RAD]	= { .width = 4u, .feed = tlm_feed_plain },
 	[TLM_CH_OFLOW_FY_RAD]	= { .width = 4u, .feed = tlm_feed_plain },
 	[TLM_CH_LASER_DIST_MM]	= { .width = 2u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_ROLL_CD]	= { .width = 2u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_PITCH_CD]	= { .width = 2u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_YAW_CD]		= { .width = 2u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_GX_MRADS]	= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_GY_MRADS]	= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_GZ_MRADS]	= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_AX_M2S]		= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_AY_M2S]		= { .width = 4u, .feed = tlm_feed_plain },
+	[TLM_CH_IMU_AZ_M2S]		= { .width = 4u, .feed = tlm_feed_plain },
 };
 
 static uint32_t tlm_interval_calc(uint64_t m, uint32_t baud)

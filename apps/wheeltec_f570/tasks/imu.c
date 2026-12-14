@@ -1,0 +1,274 @@
+/*                            _ooOoo_
+                            o8888888o
+                             88" . "88
+                             (| -_- |)
+                              O\ = /O
+                          ____/`---'\____
+                        .   ' \\| |// `.
+                         / \\||| : |||// \
+                       / _||||| -:- |||||- \
+                         | | \\\ - /// | |
+                       | \_| ''\---/'' | |
+                        \ .-\__ `-` ___/-. /
+                     ___`. .' /--.--\ `. . __
+                  ."" '< `.___\_<|>_/___.' >'"".
+                 | | : `- \`.;`\ _ /`;.`/ - ` : | |
+                   \ \ `-. \_ __\ /__ _/ .-` / /
+           ======`-.____`-.___\_____/___.-`____.-'======
+                              `=---='
+
+           .............................................
+                    佛祖保佑             永无BUG
+            佛曰:
+                    写字楼里写字间,写字间里程序员;
+                    程序人员写程序,又拿程序换酒钱.
+                    酒醒只在网上坐,酒醉还来网下眠;
+                    酒醉酒醒日复日,网上网下年复年.
+                    但愿老死电脑间,不愿鞠躬老板前;
+                    奔驰宝马贵者趣,公交自行程序员.
+                    别人笑我忒疯癫,我笑自己命太贱;
+                    不见满街漂亮妹,哪个归得程序员?
+*/
+
+/* Copyright (C) 2026 YangLing */
+
+#include <stdint.h>
+#include <errno.h>
+#include "tick.h"
+#include "pal/sensor.h"
+#include "lib/gadget/algo/mahony_float.h"
+#include "tasks/imu.h"
+#include "tasks/telemetry.h"
+#include "tasks/buzzer.h"
+
+struct imu_sample_dat
+{
+	float ax;
+	float ay;
+	float az;
+	float gx;
+	float gy;
+	float gz;
+};
+
+static struct mahony_filter mf;
+static struct imu_snapshot snap;
+static uint8_t fail_latch;
+
+#if defined(CONFIG_ICM20948_INT)
+static volatile uint32_t drdy_flag;
+static volatile uint32_t drdy_ts_cyc;
+static uint32_t drdy_prev_cyc;
+static uint8_t drdy_have_prev;
+static const struct sensor_trigger drdy_trig =
+{
+	.type	= SENSOR_TRIG_DATA_READY,
+	.chan	= SENSOR_CHAN_ALL,
+};
+#define	IMU_DRDY_MAX_US			50000u
+#else
+static uint32_t deadline_cyc;
+#define	IMU_SAMPLE_HZ			225u
+#endif
+
+static void imu_bias_set(const struct sensor *imu)
+{
+	const uint32_t	IMU_BIAS_N			= 500u;
+	const uint32_t	IMU_BIAS_PERIOD_MS	= 2u;
+
+	struct sensor_raw_value g[3];
+	struct sensor_raw_value b[3];
+	int32_t sum[3] = { 0, 0, 0 };
+
+	for (uint32_t i = 0u; IMU_BIAS_N > i; i++)
+	{
+		if (sensor_sample_fetch(imu)
+			|| sensor_channel_get_raw(imu, SENSOR_CHAN_GYRO_XYZ, g))
+		{
+			(void)buzzer_play(BUZZ_IMU_FAIL);
+			return;
+		}
+
+		for (int j = 0; 3 > j; j++)
+		{
+			sum[j] += g[j].data.i16;
+		}
+
+		delay_ms(IMU_BIAS_PERIOD_MS);
+	}
+
+	for (int j = 0; 3 > j; j++)
+	{
+		b[j].type = SENSOR_RAW_INT16;
+		b[j].data.i16 = (int16_t)(-sum[j] / (int32_t)IMU_BIAS_N);
+	}
+
+	sensor_attr_set_raw(imu, SENSOR_CHAN_GYRO_XYZ, SENSOR_ATTR_OFFSET, b);
+}
+
+#if defined(CONFIG_ICM20948_INT)
+static void drdy_isr(const struct sensor *s, const struct sensor_trigger *trig)
+{
+	(void)s; (void)trig;
+	drdy_ts_cyc = tick_get_cyc();
+	drdy_flag = 1u;
+}
+#endif
+
+//	采样触发判断: 并返回 dt 单位: 秒
+static int imu_sample_due(float *dt)
+{
+#if defined(CONFIG_ICM20948_INT)
+	if (!drdy_flag)
+	{
+		return 0;
+	}
+
+	{
+		uint32_t ts = drdy_ts_cyc;
+
+		drdy_flag = 0u;
+
+		if (!drdy_have_prev)
+		{
+			drdy_prev_cyc = ts;
+			drdy_have_prev = 1u;
+			return 0;
+		}
+
+		{
+			uint32_t diff_cyc = ts - drdy_prev_cyc;
+			uint32_t diff_us = diff_cyc / tick_cyc_per_us();
+
+			drdy_prev_cyc = ts;
+
+			if ((0u == diff_cyc) || (IMU_DRDY_MAX_US < diff_us))
+			{
+				if (!fail_latch)
+				{
+					fail_latch = 1u;
+					(void)buzzer_play(BUZZ_IMU_FAIL);
+				}
+
+				return 0;
+			}
+
+			*dt = (float)diff_cyc / (float)(tick_cyc_per_us() * 1000000u);
+
+			return 1;
+		}
+	}
+#else
+	if (!tick_expired_cyc(deadline_cyc))
+	{
+		return 0;
+	}
+
+	deadline_cyc += (tick_cyc_per_us() * 1000000u + IMU_SAMPLE_HZ / 2u) / IMU_SAMPLE_HZ;
+	*dt = (1.0f / (float)IMU_SAMPLE_HZ);
+
+	return 1;
+#endif
+}
+
+static int imu_fetch(const struct sensor *imu, struct imu_sample_dat *isd)
+{
+	struct sensor_value g[3];
+	struct sensor_value a[3];
+
+	if (sensor_sample_fetch(imu)
+		|| sensor_channel_get(imu, SENSOR_CHAN_GYRO_XYZ, g)
+		|| sensor_channel_get(imu, SENSOR_CHAN_ACCEL_XYZ, a))
+	{
+		if (!fail_latch)
+		{
+			fail_latch = 1u;
+			(void)buzzer_play(BUZZ_IMU_FAIL);
+		}
+
+		return -EIO;
+	}
+
+	fail_latch = 0u;
+
+	isd->ax = sensor_value_to_float(&a[0]);
+	isd->ay = sensor_value_to_float(&a[1]);
+	isd->az = sensor_value_to_float(&a[2]);
+
+	isd->gx = sensor_value_to_float(&g[0]);
+	isd->gy = sensor_value_to_float(&g[1]);
+	isd->gz = sensor_value_to_float(&g[2]);
+
+	return 0;
+}
+
+static void attitude_update(const struct imu_sample_dat *isd, float dt)
+{
+	struct mahony_angles angles;
+
+	mahony_filter_update(&mf,
+			-isd->ax, -isd->ay, -isd->az,
+			 isd->gx,  isd->gy,  isd->gz, dt);
+
+	mahony_filter_get_euler(&mf,
+		MAHONY_AXIS_PITCH | MAHONY_AXIS_ROLL | MAHONY_AXIS_YAW, &angles);
+
+	snap.roll_deg	= angles.roll_deg;
+	snap.pitch_deg	= angles.pitch_deg;
+	snap.yaw_deg	= angles.yaw_deg;
+	snap.gx_rads	= isd->gx;
+	snap.gy_rads	= isd->gy;
+	snap.gz_rads	= isd->gz;
+	snap.ax_ms2		= isd->ax;
+	snap.ay_ms2		= isd->ay;
+	snap.az_ms2		= isd->az;
+	snap.dt_sec		= dt;
+	snap.sequence++;
+}
+
+void imu_init(const struct sensor *imu)
+{
+	imu_bias_set(imu);
+	mahony_filter_init(&mf);
+#if defined(CONFIG_ICM20948_INT)
+	if (sensor_trigger_set(imu, &drdy_trig, drdy_isr))
+	{
+		(void)buzzer_play(BUZZ_IMU_FAIL);
+	}
+#else
+	deadline_cyc = tick_get_cyc();
+#endif
+}
+
+void imu_poll(const struct sensor *imu)
+{
+	struct imu_sample_dat dat;
+	float dt;
+
+	if (!imu_sample_due(&dt))
+	{
+		return;
+	}
+
+	if (imu_fetch(imu, &dat))
+	{
+		return;
+	}
+
+	attitude_update(&dat, dt);
+
+	(void)telemetry_feed(TLM_CH_IMU_ROLL_CD,	(int32_t)(snap.roll_deg * 100.0f));
+	(void)telemetry_feed(TLM_CH_IMU_PITCH_CD,	(int32_t)(snap.pitch_deg * 100.0f));
+	(void)telemetry_feed(TLM_CH_IMU_YAW_CD,		(int32_t)(snap.yaw_deg * 100.0f));
+	(void)telemetry_feed(TLM_CH_IMU_GX_MRADS,	(int32_t)(snap.gx_rads * 1000.0f));	//	rad/s * 1000
+	(void)telemetry_feed(TLM_CH_IMU_GY_MRADS,	(int32_t)(snap.gy_rads * 1000.0f));	//	rad/s * 1000
+	(void)telemetry_feed(TLM_CH_IMU_GZ_MRADS,	(int32_t)(snap.gz_rads * 1000.0f));	//	rad/s * 1000
+	(void)telemetry_feed(TLM_CH_IMU_AX_M2S,		(int32_t)(snap.ax_ms2 * 1000.0f));	//	m/s^2 * 1000
+	(void)telemetry_feed(TLM_CH_IMU_AY_M2S,		(int32_t)(snap.ay_ms2 * 1000.0f));	//	m/s^2 * 1000
+	(void)telemetry_feed(TLM_CH_IMU_AZ_M2S,		(int32_t)(snap.az_ms2 * 1000.0f));	//	m/s^2 * 1000
+}
+
+const struct imu_snapshot *imu_snapshot_peek(void)
+{
+	return &snap;
+}

@@ -437,12 +437,17 @@ static const struct sensor vbat_sen =
 #endif
 
 #if defined(CONFIG_ICM20948)
+#if defined(CONFIG_ICM20948_INT)
+PIN_DESC(imu_int, gpioc, 2, PIN_IN);
+#endif
 ICM20948_DAT(imu1_dat);
 static const struct i2c_dev imu1 =
 {
 	.bus	= &i2c1,
 	.addr7	= 0x68u,
-	.spd_hz	= 400000u,
+	.spd_hz	= 100000u,	//	细测发现 400KHz 偶尔出现 ICM20948 读取超时的情况
+						//	实测 100KHz 运行稳定,或者后续使用软件 I2C 的方式
+						//	飞控目前的调控频率在 225 HZ 时间冗余度还足够对付
 };
 static const struct sensor_imu_axis_map imu1_axis_map = SENSOR_IMU_AXIS_MAP_XRIGHT_YFRONT_ZUP_INIT;
 #ifdef CONFIG_ICM20948_MAGN
@@ -456,8 +461,15 @@ static const struct sensor_imu_axis_map imu1_mag_axis_map =
 static const struct icm20948_dev imu1_dev =
 {
 	.i2c				= &imu1,
+#if defined(CONFIG_ICM20948_INT)
+	.int_pin			= &imu_int,
 	.gyro_smplrt_div	= 4u,
 	.accel_smplrt_div	= 4u,
+#else
+	.int_pin			= NULL,
+	.gyro_smplrt_div	= 0u,
+	.accel_smplrt_div	= 0u,
+#endif
 	.gyro_dlpf_cfg		= 3u,
 	.accel_dlpf_cfg		= 5u,
 	.gfs_sel			= 3u,

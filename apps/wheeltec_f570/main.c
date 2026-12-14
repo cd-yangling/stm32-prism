@@ -59,6 +59,7 @@
 #include "tasks/telemetry.h"
 #include "tasks/oflow.h"
 #include "tasks/laser.h"
+#include "tasks/imu.h"
 #include "tick.h"
 #include "die.h"
 
@@ -133,122 +134,6 @@ static int brd_devices_init(void)
 
 	return 0;
 }
-
-#if 0
-int main(void)
-{
-	const struct led_dev *led1 = board.led1;
-	const struct led_dev *led2 = board.led2;
-	struct sensor_value sv[3];
-	struct sensor_raw_value srv[3];
-
-	if (brd_devices_init())
-		die();
-
-	pin_configure(board.buzzer);
-	pin_set(board.buzzer, 1);
-	delay_ms(200);
-	pin_set(board.buzzer, 0);
-
-	printf("wheeltec f570 console up\r\n");
-
-	srv[0].type = SENSOR_RAW_INT16;
-	srv[0].data.i16 = 105;
-	srv[1].type = SENSOR_RAW_INT16;
-	srv[1].data.i16 = 95;
-	srv[2].type = SENSOR_RAW_INT16;
-	srv[2].data.i16 = -290;
-	sensor_attr_set_raw(board.imu, SENSOR_CHAN_MAGN_XYZ, SENSOR_ATTR_OFFSET, srv);
-
-	for (uint8_t i = 0u; 10u > i; i++)
-	{
-		sensor_sample_fetch(board.vbat_sen);
-		sensor_channel_get(board.vbat_sen, SENSOR_CHAN_VOLTAGE, &sv[0]);
-		printf("vbat=%dmV\r\n", sv[0].val1 * 1000 + sv[0].val2 / 1000);
-		delay_ms(500);
-	}
-
-	for (;;)
-	{
-		int c = tty_getc(board.console);
-
-		if (0 > c)
-		{
-			continue;
-		}
-
-		char b = (char)c;
-
-		tty_write(board.console, &b, 1u);
-
-		if ('y' == c)
-		{
-			break;
-		}
-	}
-
-	for (;;)
-	{
-		for (uint32_t i = 0; 500 > i; i++)
-		{
-			delay_us(1000);
-		}
-
-		led_toggle(led1);
-		led_toggle(led2);
-
-		if (0 == sensor_sample_fetch(board.imu))
-		{
-			if (0 == sensor_channel_get_raw(board.imu, SENSOR_CHAN_ACCEL_XYZ, srv))
-			{
-				printf("a %d %d %d\r\n",
-					srv[0].data.i16, srv[1].data.i16, srv[2].data.i16);
-			}
-
-			if (0 == sensor_channel_get(board.imu, SENSOR_CHAN_ACCEL_XYZ, sv))
-			{
-				printf("asi %d %d %d\r\n",
-					sv[0].val1 * 1000 + sv[0].val2 / 1000,
-					sv[1].val1 * 1000 + sv[1].val2 / 1000,
-					sv[2].val1 * 1000 + sv[2].val2 / 1000);
-			}
-
-			if (0 == sensor_channel_get_raw(board.imu, SENSOR_CHAN_GYRO_XYZ, srv))
-			{
-				printf("g %d %d %d\r\n",
-					srv[0].data.i16, srv[1].data.i16, srv[2].data.i16);
-			}
-
-			if (0 == sensor_channel_get(board.imu, SENSOR_CHAN_GYRO_XYZ, sv))
-			{
-				printf("gsi %d %d %d\r\n",
-					sv[0].val1 * 1000 + sv[0].val2 / 1000,
-					sv[1].val1 * 1000 + sv[1].val2 / 1000,
-					sv[2].val1 * 1000 + sv[2].val2 / 1000);
-			}
-
-			if (0 == sensor_channel_get_raw(board.imu, SENSOR_CHAN_DIE_TEMP, srv))
-			{
-				printf("t %d\r\n", srv[0].data.i16);
-			}
-
-			if (0 == sensor_channel_get_raw(board.imu, SENSOR_CHAN_MAGN_XYZ, srv))
-			{
-				printf("m %d %d %d\r\n",
-					srv[0].data.i16, srv[1].data.i16, srv[2].data.i16);
-			}
-
-			if (0 == sensor_channel_get(board.imu, SENSOR_CHAN_MAGN_XYZ, sv))
-			{
-				printf("msi %d %d %d\r\n",
-					sv[0].val1 * 1000 + sv[0].val2 / 1000,
-					sv[1].val1 * 1000 + sv[1].val2 / 1000,
-					sv[2].val1 * 1000 + sv[2].val2 / 1000);
-			}
-		}
-	}
-}
-#endif
 
 #if 0
 #define	DSHOT_ARM_TICKS		4000u
@@ -416,6 +301,7 @@ int main(void)
 	battery_init();
 	oflow_init();
 	laser_init();
+	imu_init(board.imu);
 	(void)buzzer_play(BUZZ_BOOT);
 
 	printf("wheeltec f570 up build=%08x\r\n", (unsigned int)BUILD_ID);
@@ -425,6 +311,8 @@ int main(void)
 		uint32_t	cyc0 = tick_get_cyc();
 
 		rc_poll(board.usbh);
+
+		imu_poll(board.imu);
 
 		oflow_poll(board.oflow);
 		laser_poll(board.laser);

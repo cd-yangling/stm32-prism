@@ -39,20 +39,22 @@
 #include "pal/dev.h"
 
 struct i2c_dev;
+struct pin_desc;
 struct sensor_imu_axis_map;
 struct sensor_ops;
 struct icm20948_dat;
 
 #ifdef CONFIG_ICM20948_MAGN
-#define	ICM20948_DAT_SIZE	38
+#define	ICM20948_DAT_SIZE	56
 #else
-#define	ICM20948_DAT_SIZE	26
+#define	ICM20948_DAT_SIZE	44
 #endif
 #define	ICM20948_DAT(name)	OPAQUE_INST(struct icm20948_dat, name, ICM20948_DAT_SIZE)
 
 struct icm20948_dev
 {
 	const struct i2c_dev				*	i2c;
+	const struct pin_desc				*	int_pin;
 	uint8_t									gyro_smplrt_div;
 	uint8_t									accel_smplrt_div;
 	uint8_t									gyro_dlpf_cfg;

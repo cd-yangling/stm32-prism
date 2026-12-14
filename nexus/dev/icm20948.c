@@ -37,6 +37,7 @@
 #include <errno.h>
 #include "tick.h"
 #include "pal/i2c.h"
+#include "pal/pin.h"
 #include "pal/sensor.h"
 #include "dev/icm20948.h"
 
@@ -56,10 +57,12 @@
 
 #define	ICM_ID							0xEAu
 
-#ifdef CONFIG_ICM20948_MAGN
 #define	ICM_INT_PIN_CFG					0x0Fu
 #define	ICM_INT_PIN_CFG_BYPASS_EN		0x02u
+#define	ICM_INT_ENABLE_1				0x11u
+#define	ICM_INT_ENABLE_1_RAW_DATA_0_RDY	0x01u
 
+#ifdef CONFIG_ICM20948_MAGN
 #define	AK_ADDR7						0x0Cu
 #define	AK_WIA							0x01u
 #define	AK_ID							0x09u
@@ -76,6 +79,9 @@ struct icm20948_dat
 	int16_t		mag[3];
 	int16_t		mag_offset[3];
 #endif
+	struct pin_callback			cb;
+	sensor_trigger_handler_t	h;
+	const struct sensor		*	s;
 };
 
 _Static_assert(sizeof(struct icm20948_dat) == ICM20948_DAT_SIZE, "ICM20948_DAT_SIZE out of sync with struct icm20948_dat");
@@ -607,11 +613,87 @@ static int icm20948_attr_set_raw(const struct sensor *s, enum sensor_chan sc,
 	}
 }
 
+#define	dat_of_cb(cb_p) \
+	((struct icm20948_dat *)(void *)((uint8_t *)(cb_p) - offsetof(struct icm20948_dat, cb)))
+
+static const struct sensor_trigger icm_trig_drdy =
+{
+	.type	= SENSOR_TRIG_DATA_READY,
+	.chan	= SENSOR_CHAN_ALL,
+};
+
+static void icm_bounce(const struct pin_port *pt, struct pin_callback *cb)
+{
+	struct icm20948_dat *dat = dat_of_cb(cb);
+
+	(void)pt;
+	dat->h(dat->s, &icm_trig_drdy);
+}
+
+static int icm20948_trigger_set(const struct sensor *s,
+	const struct sensor_trigger *trig, sensor_trigger_handler_t handler)
+{
+	const struct icm20948_dev *dev = s->ctx;
+	struct icm20948_dat *dat = dev->dat;
+	int r;
+
+	if ((NULL == dev->int_pin) || (NULL == trig)
+		|| (SENSOR_TRIG_DATA_READY != trig->type))
+	{
+		return -EOPNOTSUPP;
+	}
+
+	if (NULL == handler)
+	{
+		r = wr_reg(dev->i2c, ICM_INT_ENABLE_1, 0x00u);
+		if (0 != r)
+		{
+			return r;
+		}
+
+		pin_irq_configure(dev->int_pin, PIN_INT_DISABLE);
+		pin_remove_callback(dev->int_pin->port, &dat->cb);
+		dat->h = NULL;
+		return 0;
+	}
+
+	pin_configure(dev->int_pin);
+	pin_remove_callback(dev->int_pin->port, &dat->cb);
+	dat->h = handler;
+	dat->s = s;
+	pin_callback_init(&dat->cb, icm_bounce, dev->int_pin->pin);
+	pin_add_callback(dev->int_pin->port, &dat->cb);
+
+	r = pin_irq_configure(dev->int_pin, PIN_INT_RISING);
+	if (0 != r)
+	{
+		pin_remove_callback(dev->int_pin->port, &dat->cb);
+		dat->h = NULL;
+		return r;
+	}
+
+#ifdef CONFIG_ICM20948_MAGN
+	r = wr_reg(dev->i2c, ICM_INT_PIN_CFG, ICM_INT_PIN_CFG_BYPASS_EN);
+#else
+	r = wr_reg(dev->i2c, ICM_INT_PIN_CFG, 0x00u);
+#endif
+	if (0 != r)
+	{
+		pin_irq_configure(dev->int_pin, PIN_INT_DISABLE);
+		pin_remove_callback(dev->int_pin->port, &dat->cb);
+		dat->h = NULL;
+		return r;
+	}
+
+	return wr_reg(dev->i2c, ICM_INT_ENABLE_1, ICM_INT_ENABLE_1_RAW_DATA_0_RDY);
+}
+
 const struct sensor_ops icm20948_sensor_ops =
 {
 	.init				= icm20948_init,
 	.sample_fetch		= icm20948_sample_fetch,
 	.channel_get		= icm20948_channel_get,
 	.channel_get_raw	= icm20948_channel_get_raw,
+	.trigger_set		= icm20948_trigger_set,
 	.attr_set_raw		= icm20948_attr_set_raw,
 };
