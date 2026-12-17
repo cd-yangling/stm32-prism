@@ -56,6 +56,11 @@ enum tlm_ch
 	TLM_CH_IMU_AX_MS2		= 12,
 	TLM_CH_IMU_AY_MS2		= 13,
 	TLM_CH_IMU_AZ_MS2		= 14,
+	TLM_CH_EST_Z_M			= 15,
+	TLM_CH_EST_VZ_MPS		= 16,
+	TLM_CH_EST_BAZ_MS2		= 17,
+	TLM_CH_EST_ACCZW_MS2	= 18,
+	/* bit 19/20 保留*/
 	TLM_CH_N,
 };
 

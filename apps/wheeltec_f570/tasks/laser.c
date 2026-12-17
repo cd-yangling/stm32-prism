@@ -40,6 +40,34 @@
 #include "tasks/telemetry.h"
 #include "tasks/laser.h"
 
+static struct laser_snapshot snap;
+
+static short median_of_12(const short *v)
+{
+	short	t[12];
+	unsigned int	i;
+	unsigned int	j;
+
+	for (i = 0u; 12u > i; i++)
+	{
+		t[i] = v[i];
+	}
+
+	for (i = 1u; 12u > i; i++)
+	{
+		short	key = t[i];
+
+		for (j = i; (0u < j) && (key < t[j - 1u]); j--)
+		{
+			t[j] = t[j - 1u];
+		}
+
+		t[j] = key;
+	}
+
+	return t[5];
+}
+
 void laser_init(void)
 {
 }
@@ -52,15 +80,16 @@ void laser_poll(struct stp23l *s)
 
 	while (NULL != (rec = stp23l_peek(s)))
 	{
-		long sum = 0;
-		unsigned int n;
+		snap.median_mm = median_of_12(rec->dist_mm);
+		snap.ts_cyc = rec->ts;
+		snap.sequence++;
 
-		for (n = 0u; 12u > n; n++)
-		{
-			sum += rec->dist_mm[n];
-		}
-
-		telemetry_feed_int(TLM_CH_LASER_DIST_MM, (int32_t)(sum / 12));
+		(void)telemetry_feed_int(TLM_CH_LASER_DIST_MM, (int32_t)snap.median_mm);
 		stp23l_advance(s);
 	}
+}
+
+const struct laser_snapshot *laser_snapshot_peek(void)
+{
+	return &snap;
 }

@@ -43,12 +43,20 @@
 
 float app_sinf(float x)
 {
-	return arm_sin_f32(x);
+	int32_t	s;
+
+	cordic_sincos((int32_t)(x * (18000.0f / GADGET_PI_FLT)), &s, NULL);
+
+	return (float)s / 16384.0f;
 }
 
 float app_cosf(float x)
 {
-	return arm_cos_f32(x);
+	int32_t	c;
+
+	cordic_sincos((int32_t)(x * (18000.0f / GADGET_PI_FLT)), NULL, &c);
+
+	return (float)c / 16384.0f;
 }
 
 float app_atan2f(float y, float x)

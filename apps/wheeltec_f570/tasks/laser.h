@@ -37,9 +37,19 @@
 #ifndef	__APPS_WHEELTEC_F570_TASKS_LASER_HEADER__
 #define	__APPS_WHEELTEC_F570_TASKS_LASER_HEADER__
 
+#include <stdint.h>
+
 struct stp23l;
+
+struct laser_snapshot
+{
+	int16_t		median_mm;
+	uint32_t	ts_cyc;
+	uint32_t	sequence;
+};
 
 void laser_init(void);
 void laser_poll(struct stp23l *s);
+const struct laser_snapshot *laser_snapshot_peek(void);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_LASER_HEADER__	*/

@@ -60,6 +60,7 @@
 #include "tasks/oflow.h"
 #include "tasks/laser.h"
 #include "tasks/imu.h"
+#include "tasks/est.h"
 #include "tick.h"
 #include "die.h"
 
@@ -302,6 +303,7 @@ int main(void)
 	oflow_init();
 	laser_init();
 	imu_init(board.imu);
+	est_init();
 	(void)buzzer_play(BUZZ_BOOT);
 
 	printf("wheeltec f570 up build=%08x\r\n", (unsigned int)BUILD_ID);
@@ -316,6 +318,7 @@ int main(void)
 
 		oflow_poll(board.oflow);
 		laser_poll(board.laser);
+		est_poll();
 
 		if (ota_enabled())
 		{
@@ -324,7 +327,6 @@ int main(void)
 		else
 		{
 			tuning_poll(board.bt);
-			telemetry_push(board.bt);
 		}
 
 		battery_poll(board.vbat_sen);
@@ -332,5 +334,10 @@ int main(void)
 
 		(void)telemetry_feed_int(TLM_CH_CUR_LOAD,
 				(int32_t)((tick_get_cyc() - cyc0) / tick_cyc_per_us()));
+
+		if (!ota_enabled())
+		{
+			telemetry_push(board.bt);
+		}
 	}
 }
