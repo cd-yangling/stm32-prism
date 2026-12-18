@@ -7,7 +7,6 @@
 #include <stdio.h>
 #endif
 
-#include "tick.h"
 #include "stm32f4xx.h"
 
 #define HOST_HS                   0U
@@ -23,8 +22,6 @@
 #define USBH_malloc(x)  ((void *)0)
 #define USBH_free(x)  ((void)(x))
 #define USBH_memset  memset
-
-#define USBH_Delay   delay_ms
 
 #if defined(CONFIG_USBH_DEBUG)
 #define USBH_UsrLog(...)  do { printf(__VA_ARGS__); printf("\r\n"); } while (0)

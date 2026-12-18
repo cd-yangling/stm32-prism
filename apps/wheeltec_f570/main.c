@@ -288,6 +288,56 @@ int main(void)
 }
 #endif
 
+static uint32_t	booted;
+static uint32_t	last_kt_cyc;
+
+static void kt_poll(void)
+{
+	uint32_t	cyc0 = tick_get_cyc();
+	uint32_t	gap = cyc0 - last_kt_cyc;
+
+	last_kt_cyc = cyc0;
+
+	imu_poll(board.imu);
+
+	oflow_poll(board.oflow);
+	laser_poll(board.laser);
+	est_poll();
+
+	if (ota_enabled())
+	{
+		ota_poll(board.bt);
+	}
+	else
+	{
+		tuning_poll(board.bt);
+	}
+
+	battery_poll(board.vbat_sen);
+	buzzer_poll(board.buzzer);
+
+	(void)telemetry_feed_int(TLM_CH_CUR_LOAD,
+			(int32_t)(gap / tick_cyc_per_us()));
+
+	if (!ota_enabled())
+	{
+		telemetry_push(board.bt);
+	}
+}
+
+void USBH_Delay(uint32_t ms)
+{
+	uint32_t	deadline = tick_get() + ms;
+
+	while (!tick_expired(deadline))
+	{
+		if (booted)
+		{
+			kt_poll();
+		}
+	}
+}
+
 int main(void)
 {
 	if (brd_devices_init())
@@ -308,36 +358,12 @@ int main(void)
 
 	printf("wheeltec f570 up build=%08x\r\n", (unsigned int)BUILD_ID);
 
+	booted = 1;
+	last_kt_cyc = tick_get_cyc();
+
 	for (;;)
 	{
-		uint32_t	cyc0 = tick_get_cyc();
-
 		rc_poll(board.usbh);
-
-		imu_poll(board.imu);
-
-		oflow_poll(board.oflow);
-		laser_poll(board.laser);
-		est_poll();
-
-		if (ota_enabled())
-		{
-			ota_poll(board.bt);
-		}
-		else
-		{
-			tuning_poll(board.bt);
-		}
-
-		battery_poll(board.vbat_sen);
-		buzzer_poll(board.buzzer);
-
-		(void)telemetry_feed_int(TLM_CH_CUR_LOAD,
-				(int32_t)((tick_get_cyc() - cyc0) / tick_cyc_per_us()));
-
-		if (!ota_enabled())
-		{
-			telemetry_push(board.bt);
-		}
+		kt_poll();
 	}
 }

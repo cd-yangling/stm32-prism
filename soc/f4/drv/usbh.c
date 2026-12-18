@@ -47,6 +47,7 @@
 #include "pal/pin.h"
 
 #include "pal/usbh.h"
+#include "tick.h"
 
 struct usbh_identity
 {
@@ -197,6 +198,11 @@ USBH_StatusTypeDef USBH_LL_DriverVBUS(USBH_HandleTypeDef *phost, uint8_t state)
 	(void)state;
 	USBH_Delay(200U);
 	return USBH_OK;
+}
+
+__attribute__((weak)) void USBH_Delay(uint32_t ms)
+{
+	delay_ms(ms);
 }
 
 USBH_StatusTypeDef USBH_LL_SetToggle(USBH_HandleTypeDef *phost, uint8_t pipe,
