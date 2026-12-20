@@ -39,6 +39,7 @@ typedef	float	float_t;
 typedef	double	double_t;
 
 float sqrtf(float x);
+float expf(float x);
 
 #define	signbit(x)	__builtin_signbit(x)
 

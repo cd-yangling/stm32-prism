@@ -43,3 +43,43 @@ float sqrtf(float x)
 	return r;
 }
 #endif
+
+/*
+ *	e^x = 1 + x + x^2/2! + x^3/3! + x^4/4! + ... + x^n/n! + ...
+ *	term[n+1] = term[n] * x / (n+1)
+ */
+static float expf_pos(float x)
+{
+	float	term = 1.0f;
+	float	sum = 1.0f;
+
+	for (int i = 1; 20 >= i; i++)
+	{
+		term *= x / (float)i;
+
+		if (term > 1e-7f * sum)
+		{
+			sum += term;
+		}
+		else
+		{
+			break;
+		}
+	}
+
+	return sum;
+}
+
+#if defined(ATTOLIBC_EXPF_IMPL_TEST)
+float attolibc_expf(float x)
+#else
+float expf(float x)
+#endif
+{
+	if (0.0f > x)
+	{
+		return 1.0f / expf_pos(-x);
+	}
+
+	return expf_pos(x);
+}

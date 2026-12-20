@@ -39,7 +39,15 @@
 #include "lib/gadget/algo/mahony_float.h"
 #include "tasks/imu.h"
 #include "tasks/telemetry.h"
+#include "lib/biquad.h"
+#include "lib/pt2.h"
 #include "tasks/buzzer.h"
+
+#if defined(CONFIG_IMU_PT2) || defined(CONFIG_IMU_BIQUAD)
+#define	IMU_NOTCH_CENTER_HZ		60.0f
+#define	IMU_NOTCH_Q				0.8f
+#define	IMU_PT2_CUTOFF_HZ		20.0f
+#endif
 
 struct imu_sample_dat
 {
@@ -54,6 +62,14 @@ struct imu_sample_dat
 static struct mahony_filter mf;
 static struct imu_snapshot snap;
 static uint8_t fail_latch;
+
+#if defined(CONFIG_IMU_PT2)
+static struct pt2_filter pt2_ax, pt2_ay, pt2_az;
+static float pt2_gain;
+#endif
+#if defined(CONFIG_IMU_BIQUAD)
+static struct biquad_filter notch_gx, notch_gy;
+#endif
 
 #if defined(CONFIG_ICM20948_INT)
 static volatile uint32_t drdy_flag;
@@ -202,6 +218,21 @@ static int imu_fetch(const struct sensor *imu, struct imu_sample_dat *isd)
 	return 0;
 }
 
+static void imu_sample_filter(struct imu_sample_dat *isd)
+{
+	(void)isd;
+
+#if defined(CONFIG_IMU_PT2)
+	isd->ax = pt2_filter_apply(&pt2_ax, isd->ax, pt2_gain);
+	isd->ay = pt2_filter_apply(&pt2_ay, isd->ay, pt2_gain);
+	isd->az = pt2_filter_apply(&pt2_az, isd->az, pt2_gain);
+#endif
+#if defined(CONFIG_IMU_BIQUAD)
+	isd->gx = biquad_filter_apply(&notch_gx, isd->gx);
+	isd->gy = biquad_filter_apply(&notch_gy, isd->gy);
+#endif
+}
+
 static void attitude_update(const struct imu_sample_dat *isd, float dt)
 {
 	struct mahony_angles angles;
@@ -230,6 +261,13 @@ void imu_init(const struct sensor *imu)
 {
 	imu_bias_set(imu);
 	mahony_filter_init(&mf);
+#if defined(CONFIG_IMU_PT2)
+	pt2_gain = pt2_filter_gain(IMU_PT2_CUTOFF_HZ, 1.0f / (float)IMU_SAMPLE_HZ);
+#endif
+#if defined(CONFIG_IMU_BIQUAD)
+	biquad_filter_init_notch(&notch_gx, (float)IMU_SAMPLE_HZ, IMU_NOTCH_CENTER_HZ, IMU_NOTCH_Q);
+	biquad_filter_init_notch(&notch_gy, (float)IMU_SAMPLE_HZ, IMU_NOTCH_CENTER_HZ, IMU_NOTCH_Q);
+#endif
 #if defined(CONFIG_ICM20948_INT)
 	if (sensor_trigger_set(imu, &drdy_trig, drdy_isr))
 	{
@@ -254,6 +292,8 @@ void imu_poll(const struct sensor *imu)
 	{
 		return;
 	}
+
+	imu_sample_filter(&dat);
 
 	attitude_update(&dat, dt);
 

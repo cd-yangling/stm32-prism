@@ -43,6 +43,9 @@
 #include "lib/gadget/split.h"
 #include "lib/gadget/fixtoa.h"
 
+extern float expf(float);
+extern float attolibc_expf(float x);
+
 static char ob[256];
 static unsigned int oi;
 static void collect(char c)
@@ -513,6 +516,30 @@ int main(void)
 		b[0] = 'x';
 		assert(-ENOSPC == fixtoa(b, 4, 4500, 2) && '\0' == b[0]);
 		assert(-ENOSPC == fixtoa(NULL, 0, 4500, 2));
+	}
+
+	{
+		float	max_rel = 0.0f;
+		int		fails = 0;
+
+		for (float x = -4.0f; 4.0f >= x; x += 0.0005f)
+		{
+			float	truth = expf(x);
+			float	rel = (attolibc_expf(x) - truth) / truth;
+			float	arel = rel < 0 ? -rel : rel;
+
+			if (arel > max_rel)
+			{
+				max_rel = arel;
+			}
+
+			if (arel > 1e-6)
+			{
+				fails++;
+			}
+		}
+
+		assert(0 == fails);
 	}
 
 	return 0;
