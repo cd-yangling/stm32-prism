@@ -40,6 +40,8 @@
 #include "tasks/telemetry.h"
 #include "tasks/oflow.h"
 
+static struct oflow_snapshot snap;
+
 void oflow_init(void)
 {
 }
@@ -52,8 +54,25 @@ void oflow_poll(struct lc307 *s)
 
 	while (NULL != (rec = lc307_peek(s)))
 	{
-		telemetry_feed_flt(TLM_CH_OFLOW_FX_RAD, lc307_flow_rad(rec->flowx, rec->dt_us));
-		telemetry_feed_flt(TLM_CH_OFLOW_FY_RAD, lc307_flow_rad(rec->flowy, rec->dt_us));
+		if (0u == rec->valid)
+		{
+			snap.invalid_n++;
+			lc307_advance(s);
+			continue;
+		}
+
+		snap.fx_rads = lc307_flow_rad(rec->flowx, rec->dt_us);
+		snap.fy_rads = lc307_flow_rad(rec->flowy, rec->dt_us);
+		snap.ts_cyc = rec->ts;
+		snap.sequence++;
 		lc307_advance(s);
 	}
+
+	telemetry_feed_flt(TLM_CH_OFLOW_FX_RAD, snap.fx_rads);
+	telemetry_feed_flt(TLM_CH_OFLOW_FY_RAD, snap.fy_rads);
+}
+
+const struct oflow_snapshot *oflow_snapshot_peek(void)
+{
+	return &snap;
 }

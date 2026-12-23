@@ -33,11 +33,14 @@
 /* Copyright (C) 2026 YangLing */
 
 #include <stdint.h>
+#include "tick.h"
 #include "lib/app_math.h"
 #include "lib/kf/kalman_filter_1d.h"
 #include "lib/kf/kalman_filter_altitude.h"
+#include "lib/kf/kalman_filter_position.h"
 #include "tasks/imu.h"
 #include "tasks/laser.h"
+#include "tasks/oflow.h"
 #include "tasks/telemetry.h"
 #include "tasks/est.h"
 
@@ -45,99 +48,262 @@
 #define	EST_RANGE_DELAY_S		0.03f
 #define	EST_KF_1D_Q				2.5e-5f
 #define	EST_KF_1D_R				2.5e-5f
-#define	EST_KF_ALT_Q_VEL		0.05f
-#define	EST_KF_ALT_Q_BIAS		0.001f
-#define	EST_KF_ALT_R			0.02f
+#define	EST_KF_ALTITUDE_Q_VEL	0.05f
+#define	EST_KF_ALTITUDE_Q_BIAS	0.001f
+#define	EST_KF_ALTITUDE_R		0.02f
+#define	EST_GYRO_WIN_N			7
+#define	EST_GYRO_MAX			6.0f
+#define	EST_KF_POSITION_Q_VEL	0.05f
+#define	EST_KF_POSITION_R		0.03f
+#define	EST_OFLOW_GATE_MPS		1.0f
+#define	EST_OFLOW_REJECT_N		2u
+#define	EST_OFLOW_FRESH_CYC		(150000u * tick_cyc_per_us())
 
 struct est_kf_state
 {
 	struct kalman_filter_1d			k1;
 	struct kalman_filter_altitude	k2;
-	float							z_zero_m;
-	uint8_t							z_locked;
+	struct kalman_filter_position	k3;
+	uint8_t							oflow_reject;
+};
+
+struct est_startup_ref
+{
+	float							ceiling_dist_m;
+	float							yaw_rad;
+	uint8_t							ceiling_dist_locked;
+	uint8_t							yaw_locked;
+};
+
+struct est_gyro_win
+{
+	float							win_x[EST_GYRO_WIN_N];
+	float							win_y[EST_GYRO_WIN_N];
+	float							sum_x;
+	float							sum_y;
+	uint8_t							cnt;
+	uint8_t							idx;
+};
+
+struct est_lacc_ned
+{
+	float							x;
+	float							y;
+	float							z;
 };
 
 static struct est_kf_state s_kf;
+static struct est_startup_ref s_ref;
 static struct est_snapshot snap;
+static struct est_gyro_win s_gwin;
 static uint32_t imu_last_seq;
 static uint32_t laser_last_seq;
-static float acczw_ms2;
-static float accxw_ms2;
-static float accyw_ms2;
+static uint32_t oflow_last_seq;
 
-static void est_predict(const struct imu_snapshot *imu)
+static inline uint8_t est_ceiling_dist_locked(void)
+{
+	return s_ref.ceiling_dist_locked;
+}
+
+static inline void est_ceiling_dist_lock(float ceiling_dist_m)
+{
+	s_ref.ceiling_dist_m = ceiling_dist_m;
+	s_ref.ceiling_dist_locked = 1u;
+}
+
+static inline float est_ceiling_dist_rel_startup(float ceiling_dist_flt_m)
+{
+	return s_ref.ceiling_dist_m - ceiling_dist_flt_m;
+}
+
+static inline uint8_t est_yaw_locked(void)
+{
+	return s_ref.yaw_locked;
+}
+
+static inline void est_yaw_lock(float yaw_rad)
+{
+	s_ref.yaw_rad = yaw_rad;
+	s_ref.yaw_locked = 1u;
+}
+
+static inline float est_yaw_rel_startup(float yaw_rad)
+{
+	return yaw_rad - s_ref.yaw_rad;
+}
+
+static void est_lacc_ned_calc(const struct imu_snapshot *imu, struct est_lacc_ned * out)
 {
 	float	roll = imu->roll_rad;
 	float	pitch = imu->pitch_rad;
-	float	sr = app_sinf(roll);
-	float	cr = app_cosf(roll);
-	float	sp = app_sinf(pitch);
-	float	cp = app_cosf(pitch);
+	float	sr;
+	float	cr;
+	float	sp;
+	float	cp;
 	float	f_x = imu->ax_ms2;
 	float	f_y = imu->ay_ms2;
 	float	f_z = imu->az_ms2;
-	float	a_wx = cp * f_x + sp * sr * f_y + sp * cr * f_z;
-	float	a_wy = cr * f_y - sr * f_z;
-	float	a_wz = sp * f_x - cp * sr * f_y - cp * cr * f_z - EST_G_MS2;
 
-	kalman_filter_altitude_predict(&s_kf.k2, a_wz, imu->dt_sec);
-
-	acczw_ms2 = a_wz;
-	accxw_ms2 = a_wx;
-	accyw_ms2 = a_wy;
+	app_sincos(roll, &sr, &cr);
+	app_sincos(pitch, &sp, &cp);
+	out->x = cp * f_x + sp * sr * f_y + sp * cr * f_z;
+	out->y = cr * f_y - sr * f_z;
+	out->z = sp * f_x - cp * sr * f_y - cp * cr * f_z - EST_G_MS2;
 }
 
-static void est_update_laser(const struct laser_snapshot *ls)
+static void est_predict_altitude(const struct imu_snapshot *imu, const struct est_lacc_ned *la)
+{
+	kalman_filter_altitude_predict(&s_kf.k2, la->z, imu->dt_sec);
+}
+
+static void est_gyro_win_push(const struct imu_snapshot *imu)
+{
+	s_gwin.sum_x -= s_gwin.win_x[s_gwin.idx];
+	s_gwin.sum_y -= s_gwin.win_y[s_gwin.idx];
+	s_gwin.win_x[s_gwin.idx] = imu->gx_rads;
+	s_gwin.win_y[s_gwin.idx] = imu->gy_rads;
+	s_gwin.sum_x += s_gwin.win_x[s_gwin.idx];
+	s_gwin.sum_y += s_gwin.win_y[s_gwin.idx];
+	s_gwin.idx++;
+	if (EST_GYRO_WIN_N <= s_gwin.idx)
+	{
+		s_gwin.idx = 0u;
+	}
+	if (s_gwin.cnt < EST_GYRO_WIN_N)
+	{
+		s_gwin.cnt++;
+	}
+}
+
+static void est_predict_position(const struct imu_snapshot *imu, const struct est_lacc_ned *la)
+{
+	float	psi;
+	float	cy;
+	float	sy;
+	float	a_fx;
+	float	a_fy;
+
+	if (!est_yaw_locked())
+	{
+		est_yaw_lock(imu->yaw_rad);
+	}
+	psi = est_yaw_rel_startup(imu->yaw_rad);
+	app_sincos(psi, &sy, &cy);
+	a_fx = cy * la->x - sy * la->y;
+	a_fy = sy * la->x + cy * la->y;
+	kalman_filter_position_predict(&s_kf.k3, imu->dt_sec, a_fx, a_fy);
+}
+
+static void est_update_altitude(const struct laser_snapshot *ls)
 {
 	float	raw_m = (float)ls->median_mm / 1000.0f;
 
-	if (!s_kf.z_locked)
+	if (!est_ceiling_dist_locked())
 	{
-		s_kf.z_zero_m = raw_m;
-		s_kf.z_locked = 1u;
+		est_ceiling_dist_lock(raw_m);
 		kalman_filter_1d_init(&s_kf.k1, raw_m, 1.0f, EST_KF_1D_Q, EST_KF_1D_R);
 		kalman_filter_altitude_init(&s_kf.k2, 0.0f,
-							EST_KF_ALT_Q_VEL, EST_KF_ALT_Q_BIAS, EST_KF_ALT_R);
+							EST_KF_ALTITUDE_Q_VEL, EST_KF_ALTITUDE_Q_BIAS, EST_KF_ALTITUDE_R);
 	}
 	else
 	{
 		float z_flt = kalman_filter_1d_update(&s_kf.k1, raw_m);
-		float z_obs = s_kf.z_zero_m - z_flt
+		float z_obs = est_ceiling_dist_rel_startup(z_flt)
 					+ s_kf.k2.vz * EST_RANGE_DELAY_S;
 
 		kalman_filter_altitude_update(&s_kf.k2, z_obs);
 	}
 }
 
+static void est_update_position(const struct oflow_snapshot *of, const struct imu_snapshot *imu)
+{
+	float	psi;
+	float	gx;
+	float	gy;
+	float	cy;
+	float	sy;
+	float	vx_mps;
+	float	vy_mps;
+	float	innov_sq;
+
+	if (0u == s_gwin.cnt)
+	{
+		return;
+	}
+
+	psi = est_yaw_rel_startup(imu->yaw_rad);
+	gx = s_gwin.sum_x / (float)s_gwin.cnt;
+	gy = s_gwin.sum_y / (float)s_gwin.cnt;
+	gx = constrainf(gx, -EST_GYRO_MAX, EST_GYRO_MAX);
+	gy = constrainf(gy, -EST_GYRO_MAX, EST_GYRO_MAX);
+	app_sincos(psi, &sy, &cy);
+	kalman_filter_position_meas(of->fx_rads, of->fy_rads, gx, gy, s_kf.k2.z, cy, sy, &vx_mps, &vy_mps);
+	innov_sq = (vx_mps - s_kf.k3.vx) * (vx_mps - s_kf.k3.vx)
+			+ (vy_mps - s_kf.k3.vy) * (vy_mps - s_kf.k3.vy);
+	if ((EST_OFLOW_GATE_MPS * EST_OFLOW_GATE_MPS < innov_sq)
+		&& (EST_OFLOW_REJECT_N > s_kf.oflow_reject))
+	{
+		s_kf.oflow_reject++;
+		return;
+	}
+	s_kf.oflow_reject = 0u;
+	(void)kalman_filter_position_update(&s_kf.k3, of->fx_rads, of->fy_rads, gx, gy,
+		s_kf.k2.z, cy, sy);
+}
+
 void est_init(void)
 {
+	kalman_filter_position_init(&s_kf.k3, EST_KF_POSITION_Q_VEL, EST_KF_POSITION_R);
 }
 
 void est_poll(void)
 {
 	const struct imu_snapshot *imu = imu_snapshot_peek();
 	const struct laser_snapshot *ls = laser_snapshot_peek();
+	const struct oflow_snapshot *of = oflow_snapshot_peek();
 
-	if (s_kf.z_locked && (imu->sequence != imu_last_seq))
+	if (est_ceiling_dist_locked() && (imu->sequence != imu_last_seq))
 	{
+		struct est_lacc_ned lacc;
+
 		imu_last_seq = imu->sequence;
-		est_predict(imu);
+		est_lacc_ned_calc(imu, &lacc);
+		est_predict_altitude(imu, &lacc);
+		est_gyro_win_push(imu);
+		est_predict_position(imu, &lacc);
+
+		(void)telemetry_feed_flt(TLM_CH_EST_ACCZW_MS2, lacc.z);
+	}
+
+	if (est_ceiling_dist_locked() && (of->sequence != oflow_last_seq))
+	{
+		oflow_last_seq = of->sequence;
+		est_update_position(of, imu);
 	}
 
 	if (ls->sequence != laser_last_seq)
 	{
 		laser_last_seq = ls->sequence;
-		est_update_laser(ls);
+		est_update_altitude(ls);
 	}
 
 	snap.z_m = s_kf.k2.z;
 	snap.vz_mps = s_kf.k2.vz;
 	snap.baz_ms2 = s_kf.k2.baz;
+	snap.vx_mps = s_kf.k3.vx;
+	snap.vy_mps = s_kf.k3.vy;
+	snap.px_m = s_kf.k3.px;
+	snap.py_m = s_kf.k3.py;
+	snap.oflow_ok = (0u != of->sequence)
+		&& (EST_OFLOW_FRESH_CYC > (tick_get_cyc() - of->ts_cyc));
 
 	(void)telemetry_feed_flt(TLM_CH_EST_Z_M, snap.z_m);
 	(void)telemetry_feed_flt(TLM_CH_EST_VZ_MPS, snap.vz_mps);
 	(void)telemetry_feed_flt(TLM_CH_EST_BAZ_MS2, snap.baz_ms2);
-	(void)telemetry_feed_flt(TLM_CH_EST_ACCZW_MS2, acczw_ms2);
+	(void)telemetry_feed_flt(TLM_CH_EST_VX_MPS, snap.vx_mps);
+	(void)telemetry_feed_flt(TLM_CH_EST_VY_MPS, snap.vy_mps);
+	(void)telemetry_feed_flt(TLM_CH_EST_PX_M, snap.px_m);
+	(void)telemetry_feed_flt(TLM_CH_EST_PY_M, snap.py_m);
 }
 
 const struct est_snapshot *est_snapshot_peek(void)

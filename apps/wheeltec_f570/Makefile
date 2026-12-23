@@ -40,6 +40,7 @@ PROJ_SRC  += tasks/imu.c
 PROJ_SRC  += tasks/est.c
 PROJ_SRC  += lib/kf/kalman_filter_1d.c
 PROJ_SRC  += lib/kf/kalman_filter_altitude.c
+PROJ_SRC  += lib/kf/kalman_filter_position.c
 PROJ_SRC  += lib/app_math.c
 PROJ_SRC  += lib/btproto.c
 PROJ_SRC  += lib/pt2.c

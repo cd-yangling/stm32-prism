@@ -38,9 +38,12 @@
 
 float app_sinf(float x);
 float app_cosf(float x);
+//	app_sincos 非标准math函数, 仅仅是本仓库的 cordic 算法的原因, 可以同时计算, 提升效率.
+void app_sincos(float x, float *s, float *c);
 float app_atan2f(float y, float x);
 float app_sqrtf(float x);
 float app_rsqrtf(float x);
+float constrainf(float x, float lo, float hi);
 
 float mahony_sinf(float x);
 float mahony_cosf(float x);

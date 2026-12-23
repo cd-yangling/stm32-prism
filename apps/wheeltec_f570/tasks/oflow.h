@@ -37,9 +37,21 @@
 #ifndef	__APPS_WHEELTEC_F570_TASKS_OFLOW_HEADER__
 #define	__APPS_WHEELTEC_F570_TASKS_OFLOW_HEADER__
 
+#include <stdint.h>
+
 struct lc307;
+
+struct oflow_snapshot
+{
+	float		fx_rads;
+	float		fy_rads;
+	uint32_t	ts_cyc;
+	uint32_t	sequence;
+	uint32_t	invalid_n;
+};
 
 void oflow_init(void);
 void oflow_poll(struct lc307 *s);
+const struct oflow_snapshot *oflow_snapshot_peek(void);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_OFLOW_HEADER__	*/

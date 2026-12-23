@@ -35,6 +35,7 @@
 #include <errno.h>
 #include <stddef.h>
 #include "tick.h"
+#include "pal/sensor.h"
 #include "pal/uart.h"
 #include "lib/deframer.h"
 #include "lib/gadget/util.h"
@@ -166,14 +167,24 @@ void lc307_feed(struct lc307 *s)
 const struct lc307_rec *lc307_peek(struct lc307 *s)
 {
 	const struct deframer_rec *fr = deframer_peek(&s->dfr);
+	int16_t v[3];
 
 	if (NULL == fr)
 	{
 		return NULL;
 	}
 
-	s->rec.flowx = (short)get_le16(&fr->buf[2]);
-	s->rec.flowy = (short)get_le16(&fr->buf[4]);
+	v[0] = (int16_t)get_le16(&fr->buf[2]);
+	v[1] = (int16_t)get_le16(&fr->buf[4]);
+	v[2] = 0;
+
+	if (NULL != s->axis_map)
+	{
+		sensor_imu_map_axes(v, s->axis_map);
+	}
+
+	s->rec.flowx = (short)v[0];
+	s->rec.flowy = (short)v[1];
 	s->rec.dt_us = get_le16(&fr->buf[6]);
 	s->rec.valid = fr->buf[10];
 	s->rec.ver = fr->buf[11];

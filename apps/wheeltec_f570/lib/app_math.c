@@ -59,6 +59,17 @@ float app_cosf(float x)
 	return (float)c / 16384.0f;
 }
 
+//	app_sincos 非标准math函数, 仅仅是本仓库的 cordic 算法的原因, 可以同时计算, 提升效率.
+void app_sincos(float x, float *s, float *c)
+{
+	int32_t	sv;
+	int32_t	cv;
+
+	cordic_sincos((int32_t)(x * (18000.0f / GADGET_PI_FLT)), &sv, &cv);
+	*s = (float)sv / 16384.0f;
+	*c = (float)cv / 16384.0f;
+}
+
 float app_atan2f(float y, float x)
 {
 	int32_t deg = cordic_atan2(
@@ -80,6 +91,19 @@ float app_sqrtf(float x)
 float app_rsqrtf(float x)
 {
 	return 1.0f / app_sqrtf(x);
+}
+
+float constrainf(float x, float lo, float hi)
+{
+	if (x > hi)
+	{
+		return hi;
+	}
+	if (x < lo)
+	{
+		return lo;
+	}
+	return x;
 }
 
 float mahony_sinf(float x)

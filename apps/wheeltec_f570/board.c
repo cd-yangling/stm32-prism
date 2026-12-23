@@ -172,6 +172,14 @@ static unsigned char oflow_tx_buf[16];
 static unsigned char oflow_dma_tx_buf[16];
 static unsigned char oflow_dma_rx_buf[64];
 #endif
+static const struct sensor_imu_axis_map lc307_axis_map =
+{
+	.x	= { .src = SENSOR_IMU_AXIS_X, .neg = 1 },
+	.y	= { .src = SENSOR_IMU_AXIS_Y, .neg = 1 },
+	.z	= { .src = SENSOR_IMU_AXIS_Z, .neg = 0 },
+};
+//	光流没有z轴向,仅仅只是利用imu_axis_map的定义,来扭转安装角度与逻辑角度.
+//	光流驱动负责扭转到程序的逻辑角度: 机体前进正 后退负 左移动负 右移动正
 
 static struct lc307 oflow_sen =
 {
@@ -199,6 +207,7 @@ static struct lc307 oflow_sen =
 #endif
 	},
 	.dfr_cfg	= &oflow_dfr_cfg,
+	.axis_map	= &lc307_axis_map,
 };
 #define	BOARD_OFLOW	(&oflow_sen)
 #else

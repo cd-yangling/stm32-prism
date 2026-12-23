@@ -48,12 +48,15 @@ struct lc307_rec
 	unsigned int				ts;
 };
 
+struct sensor_imu_axis_map;
+
 struct lc307
 {
-	struct tty					io;
-	const struct deframer_cfg*	dfr_cfg;
-	struct deframer				dfr;
-	struct lc307_rec			rec;
+	struct tty							io;
+	const struct deframer_cfg*			dfr_cfg;
+	const struct sensor_imu_axis_map*	axis_map;
+	struct deframer						dfr;
+	struct lc307_rec					rec;
 };
 
 int							lc307_init(struct lc307 *s);

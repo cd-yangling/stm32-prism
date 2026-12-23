@@ -40,6 +40,11 @@ struct est_snapshot
 	float	z_m;
 	float	vz_mps;
 	float	baz_ms2;
+	float	vx_mps;
+	float	vy_mps;
+	float	px_m;
+	float	py_m;
+	uint8_t	oflow_ok;
 };
 
 void est_init(void);

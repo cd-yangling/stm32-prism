@@ -61,6 +61,10 @@ enum tlm_ch
 	TLM_CH_EST_BAZ_MS2		= 17,
 	TLM_CH_EST_ACCZW_MS2	= 18,
 	/* bit 19/20 保留*/
+	TLM_CH_EST_VX_MPS		= 21,
+	TLM_CH_EST_VY_MPS		= 22,
+	TLM_CH_EST_PX_M			= 23,
+	TLM_CH_EST_PY_M			= 24,
 	TLM_CH_N,
 };
 
