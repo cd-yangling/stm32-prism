@@ -36,16 +36,15 @@
 #include "pal/button.h"
 #include "pal/pin.h"
 #include "subsys/input.h"
+#include "lib/gadget/key_debounce.h"
 #include "tick.h"
 
 struct button_dat
 {
-	struct pin_callback	cb;
-	volatile uint8_t	pending;
-	uint8_t				watching;
-	int8_t				last_raw;
-	int8_t				stable;
-	uint32_t			since;
+	struct pin_callback		cb;
+	volatile uint8_t		pending;
+	uint8_t					watching;
+	struct key_debounce_det	db;
 };
 
 _Static_assert(sizeof(struct button_dat) == BUTTON_DAT_SIZE, "BUTTON_DAT_SIZE out of sync with struct button_dat");
@@ -68,7 +67,9 @@ void button_init(const struct button_dev *b)
 	pin_configure(b->pin);
 	d->pending = 0;
 	d->watching = 0;
-	d->stable = pin_get(b->pin);
+	key_debounce_init(&d->db, b->db_cfg);
+	d->db.last_raw = (uint8_t)pin_get(b->pin);
+	d->db.stable = d->db.last_raw;
 	pin_callback_init(&d->cb, button_edge, b->pin->pin);
 	pin_add_callback(b->pin->port, &d->cb);
 	pin_irq_configure(b->pin, PIN_INT_BOTH);
@@ -78,6 +79,8 @@ void button_poll(const struct button_dev *b)
 {
 	struct button_dat *d = b->dat;
 	int raw;
+	int prev;
+	int cur;
 
 	if (!d->watching && !d->pending)
 	{
@@ -88,34 +91,24 @@ void button_poll(const struct button_dev *b)
 	{
 		d->watching = 1;
 		d->pending = 0;
-		d->last_raw = pin_get(b->pin);
-		d->since = tick_get();
 	}
 
 	raw = pin_get(b->pin);
+	prev = d->db.stable;
+	cur = key_debounce_update(&d->db, raw, tick_get());
 
-	if (raw != d->last_raw)
+	if (cur != prev)
 	{
-		d->last_raw = raw;
-		d->since = tick_get();
-		return;
+		d->watching = 0;
+		input_report(b, INPUT_EV_KEY, b->code, cur, 1);
 	}
-
-	if ((tick_get() - d->since) < (uint32_t)b->debounce_ms)
+	else if (cur == raw)
 	{
-		return;
-	}
-
-	d->watching = 0;
-
-	if (raw != d->stable)
-	{
-		d->stable = raw;
-		input_report(b, INPUT_EV_KEY, b->code, raw, 1);
+		d->watching = 0;
 	}
 }
 
 int button_pressed(const struct button_dev *b)
 {
-	return b->dat->stable;
+	return b->dat->db.stable;
 }

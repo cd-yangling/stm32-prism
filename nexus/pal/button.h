@@ -40,17 +40,18 @@
 
 struct pin_desc;
 struct button_dat;
+struct key_debounce_cfg;
 
-#define	BUTTON_DAT_SIZE		16
+#define	BUTTON_DAT_SIZE		24
 #define	BUTTON_DAT(name)	OPAQUE_INST(struct button_dat, name, BUTTON_DAT_SIZE)
 
 struct button_dev
 {
-	const struct pin_desc	*pin;
-	uint16_t		debounce_ms;
-	uint16_t		code;
-	struct button_dat	*dat;
-	const char		*name;
+	const struct pin_desc			*pin;
+	const struct key_debounce_cfg	*db_cfg;
+	uint16_t						code;
+	struct button_dat				*dat;
+	const char						*name;
 };
 
 void button_init(const struct button_dev *b);

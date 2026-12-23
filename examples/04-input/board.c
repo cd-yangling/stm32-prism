@@ -39,6 +39,8 @@
 #include "pal/led.h"
 #include "pal/button.h"
 #include "subsys/input.h"
+#include "subsys/tty.h"
+#include "lib/gadget/key_debounce.h"
 #include "board.h"
 
 #define	BOARD_C
@@ -65,11 +67,17 @@ static const struct uart_dev con_dev =
 	.cfg	= &con_cfg,
 };
 
+static struct tty con_tty =
+{
+	.dev	= &con_dev,
+	.mode	= TTY_POLL,
+};
+
 static void brd_usart_init(void)
 {
 	uart_dev_init(&con_dev, &usart1_pins);
 }
-#define	BOARD_CONSOLE	(&con_dev)
+#define	BOARD_CONSOLE	(&con_tty)
 #else
 #define	BOARD_CONSOLE	(NULL)
 #endif
@@ -104,8 +112,9 @@ PIN_DESC(key2_pin, gpioc, 13, PIN_IN);
 BUTTON_DAT(key1_dat);
 BUTTON_DAT(key2_dat);
 
-static const struct button_dev key1_dev = { &key1_pin, 20, INPUT_KEY_1, key1_dat, "key1" };
-static const struct button_dev key2_dev = { &key2_pin, 20, INPUT_KEY_2, key2_dat, "key2" };
+static const struct key_debounce_cfg db_cfg = { 50, 20 };
+static const struct button_dev key1_dev = { &key1_pin, &db_cfg, INPUT_KEY_1, key1_dat, "key1" };
+static const struct button_dev key2_dev = { &key2_pin, &db_cfg, INPUT_KEY_2, key2_dat, "key2" };
 
 static void brd_buttons_init(void)
 {

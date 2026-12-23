@@ -35,13 +35,13 @@
 #ifndef	__BOARD_HEADER__
 #define	__BOARD_HEADER__
 
-struct uart_dev;
+struct tty;
 struct led_dev;
 struct button_dev;
 
 struct board
 {
-	const struct uart_dev	*console;
+	struct tty				*console;
 	const struct led_dev	*led_r;
 	const struct led_dev	*led_g;
 	const struct led_dev	*led_b;

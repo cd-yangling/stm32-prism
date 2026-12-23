@@ -48,6 +48,7 @@
 #include "pal/enc.h"
 #include "subsys/input.h"
 #include "subsys/tty.h"
+#include "lib/gadget/key_debounce.h"
 #include "tick.h"
 #include "dev/at8236.h"
 #include "motor.h"
@@ -96,8 +97,9 @@ PIN_DESC(sonar_echo, gpioa, 1, PIN_IN);
 PIN_DESC(key1, gpioa, 8, PIN_IN | PIN_PULL_UP);
 BUTTON_DAT(key1_dat);
 
+static const struct key_debounce_cfg db_cfg = { 20, 20 };
 static const struct button_dev key1_dev =
-	{ &key1, 20, INPUT_KEY_1, key1_dat, "key1" };
+	{ &key1, &db_cfg, INPUT_KEY_1, key1_dat, "key1" };
 #define	BOARD_KEY1	(&key1_dev)
 #else
 #define	BOARD_KEY1	(NULL)

@@ -32,6 +32,7 @@
 
 /* Copyright (C) 2026 YangLing */
 
+#if 0
 #include <stddef.h>
 #include "board.h"
 #include "pal/led.h"
@@ -97,6 +98,75 @@ int main(void)
 	{
 		button_poll(bd->key1);
 		button_poll(bd->key2);
+		__asm volatile("wfi");
+	}
+}
+#endif
+
+#include <stdint.h>
+#include <stdio.h>
+#include "board.h"
+#include "pal/button.h"
+#include "subsys/console.h"
+#include "lib/gadget/key_event.h"
+#include "subsys/tty.h"
+#include "tick.h"
+#include "die.h"
+
+static const struct key_event_cfg ev_cfg =
+{
+	.double_ms			= 400u,
+	.long_ms			= 1000u,
+};
+
+static struct key_event_det k1;
+static struct key_event_det k2;
+
+static const char *const ev_names[KEY_EVENT_LONG_PRESS + 1u] =
+{
+	[KEY_EVENT_SINGLE_CLICK]	= "SINGLE_CLICK",
+	[KEY_EVENT_DOUBLE_CLICK]	= "DOUBLE_CLICK",
+	[KEY_EVENT_LONG_PRESS]		= "LONG_PRESS",
+};
+
+static void dispatch(unsigned int key_no, enum key_event ev)
+{
+	if (KEY_EVENT_NONE == ev)
+	{
+		return;
+	}
+
+	printf("[%u] K%u %s\r\n", tick_get(), key_no, ev_names[ev]);
+}
+
+static void feed(struct key_event_det *d, const struct button_dev *btn, unsigned int key_no)
+{
+	enum key_event ev = key_event_update(d, button_pressed(btn), tick_get());
+
+	dispatch(key_no, ev);
+}
+
+int main(void)
+{
+	const struct board *bd = &board;
+	struct tty *con = board.console;
+
+	if (!bd->key1 || !bd->key2 || !con)
+		die();
+
+	tty_init(con);
+	console_attach(con);
+	printf("key_event accept\r\n");
+
+	key_event_init(&k1, &ev_cfg);
+	key_event_init(&k2, &ev_cfg);
+
+	for (;;)
+	{
+		button_poll(bd->key1);
+		button_poll(bd->key2);
+		feed(&k1, bd->key1, 1u);
+		feed(&k2, bd->key2, 2u);
 		__asm volatile("wfi");
 	}
 }
