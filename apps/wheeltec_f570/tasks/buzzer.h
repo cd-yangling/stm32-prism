@@ -45,6 +45,7 @@ enum buzzer_beep
 	BUZZ_OTA_IN,
 	BUZZ_OTA_OUT,
 	BUZZ_IMU_FAIL,
+	BUZZ_TUNE,
 };
 
 void buzzer_init(void);

@@ -33,6 +33,7 @@
 /* Copyright (C) 2026 YangLing */
 
 #include <stdint.h>
+#include <string.h>
 #include <errno.h>
 
 #include "lib/btproto.h"
@@ -74,6 +75,39 @@ static int bttune_walk(const struct btproto_rec *r, bttune_cb fn, void *ctx)
 	}
 
 	return 0;
+}
+
+int bttune_f32_decode(uint8_t len, const unsigned char *val, float lo, float hi, float *out)
+{
+	float	v;
+
+	if (4u != len)
+	{
+		return -EINVAL;
+	}
+
+	memcpy(&v, val, sizeof(v));
+
+	if (!(v > lo) || !(v <= hi))
+	{
+		return -EINVAL;
+	}
+
+	*out = v;
+
+	return 0;
+}
+
+int bttune_f32_encode(unsigned char *buf, unsigned int cap, float v)
+{
+	if (4u > cap)
+	{
+		return -EINVAL;
+	}
+
+	memcpy(buf, &v, sizeof(v));
+
+	return (int)sizeof(v);
 }
 
 enum bttune_kind bttune_kind(const struct btproto_rec *r)

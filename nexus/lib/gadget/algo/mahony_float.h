@@ -61,13 +61,8 @@ float mahony_rsqrtf(float x);
 #error "only one MAHONY_INTEGRAL_* may be defined"
 #endif
 
-#ifndef		MAHONY_FILTER_CONFIG_KP
-#define		MAHONY_FILTER_CONFIG_KP		2.0f
-#endif
-
-#ifndef		MAHONY_FILTER_CONFIG_KI
-#define		MAHONY_FILTER_CONFIG_KI		0.05f
-#endif
+#define		MAHONY_DEFAULT_KP		2.0f
+#define		MAHONY_DEFAULT_KI		0.05f
 
 /**
  *	单精度浮点 Mahony 滤波器结构体
@@ -230,7 +225,7 @@ void mahony_filter_update_9dof(struct mahony_filter *mf,
 								float ax, float ay, float az,
 								float gx, float gy, float gz,
 								float mx, float my, float mz,
-								float dt)
+								float dt, float kp, float ki)
 {
 	if (dt <= 0.0f)
 	{
@@ -287,11 +282,11 @@ void mahony_filter_update_9dof(struct mahony_filter *mf,
 		}
 
 		/* 4. PI 反馈补偿陀螺仪零偏与角速度 */
-		if (MAHONY_FILTER_CONFIG_KI > 0.0f)
+		if (ki > 0.0f)
 		{
-			mf->integral_fb[0] += MAHONY_FILTER_CONFIG_KI * ex * dt;
-			mf->integral_fb[1] += MAHONY_FILTER_CONFIG_KI * ey * dt;
-			mf->integral_fb[2] += MAHONY_FILTER_CONFIG_KI * ez * dt;
+			mf->integral_fb[0] += ki * ex * dt;
+			mf->integral_fb[1] += ki * ey * dt;
+			mf->integral_fb[2] += ki * ez * dt;
 
 			gx += mf->integral_fb[0];
 			gy += mf->integral_fb[1];
@@ -304,9 +299,9 @@ void mahony_filter_update_9dof(struct mahony_filter *mf,
 			mf->integral_fb[2] = 0.0f;
 		}
 
-		gx += MAHONY_FILTER_CONFIG_KP * ex;
-		gy += MAHONY_FILTER_CONFIG_KP * ey;
-		gz += MAHONY_FILTER_CONFIG_KP * ez;
+		gx += kp * ex;
+		gy += kp * ey;
+		gz += kp * ez;
 	}
 
 	/*	四元数姿态积分 */
@@ -322,9 +317,9 @@ void mahony_filter_update_9dof(struct mahony_filter *mf,
 static inline __attribute__((always_inline)) void mahony_filter_update(struct mahony_filter *mf,
 							float ax, float ay, float az,
 							float gx, float gy, float gz,
-							float dt)
+							float dt, float kp, float ki)
 {
-	mahony_filter_update_9dof(mf, ax, ay, az, gx, gy, gz, 0.0f, 0.0f, 0.0f, dt);
+	mahony_filter_update_9dof(mf, ax, ay, az, gx, gy, gz, 0.0f, 0.0f, 0.0f, dt, kp, ki);
 }
 
 /**

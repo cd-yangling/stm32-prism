@@ -41,6 +41,7 @@
 #include "tasks/telemetry.h"
 #include "lib/biquad.h"
 #include "lib/pt2.h"
+#include "lib/btull/bttune.h"
 #include "tasks/buzzer.h"
 
 #if defined(CONFIG_IMU_PT2) || defined(CONFIG_IMU_BIQUAD)
@@ -62,6 +63,9 @@ struct imu_sample_dat
 static struct mahony_filter mf;
 static struct imu_snapshot snap;
 static uint8_t fail_latch;
+static float mahony_kp = MAHONY_DEFAULT_KP;
+static float mahony_ki = MAHONY_DEFAULT_KI;
+static uint8_t pt2_biquad_filter_en = 1u;
 
 #if defined(CONFIG_IMU_PT2)
 static struct pt2_filter pt2_ax, pt2_ay, pt2_az;
@@ -223,13 +227,26 @@ static void imu_sample_filter(struct imu_sample_dat *isd)
 	(void)isd;
 
 #if defined(CONFIG_IMU_PT2)
-	isd->ax = pt2_filter_apply(&pt2_ax, isd->ax, pt2_gain);
-	isd->ay = pt2_filter_apply(&pt2_ay, isd->ay, pt2_gain);
-	isd->az = pt2_filter_apply(&pt2_az, isd->az, pt2_gain);
+	float ax_f = pt2_filter_apply(&pt2_ax, isd->ax, pt2_gain);
+	float ay_f = pt2_filter_apply(&pt2_ay, isd->ay, pt2_gain);
+	float az_f = pt2_filter_apply(&pt2_az, isd->az, pt2_gain);
+
+	if (pt2_biquad_filter_en)
+	{
+		isd->ax = ax_f;
+		isd->ay = ay_f;
+		isd->az = az_f;
+	}
 #endif
 #if defined(CONFIG_IMU_BIQUAD)
-	isd->gx = biquad_filter_apply(&notch_gx, isd->gx);
-	isd->gy = biquad_filter_apply(&notch_gy, isd->gy);
+	float gx_f = biquad_filter_apply(&notch_gx, isd->gx);
+	float gy_f = biquad_filter_apply(&notch_gy, isd->gy);
+
+	if (pt2_biquad_filter_en)
+	{
+		isd->gx = gx_f;
+		isd->gy = gy_f;
+	}
 #endif
 }
 
@@ -239,7 +256,8 @@ static void attitude_update(const struct imu_sample_dat *isd, float dt)
 
 	mahony_filter_update(&mf,
 			-isd->ax, -isd->ay, -isd->az,
-			 isd->gx,  isd->gy,  isd->gz, dt);
+			 isd->gx,  isd->gy,  isd->gz,
+			 dt, mahony_kp, mahony_ki);
 
 	mahony_filter_get_euler(&mf,
 		MAHONY_AXIS_PITCH | MAHONY_AXIS_ROLL | MAHONY_AXIS_YAW, &angles);
@@ -311,4 +329,66 @@ void imu_poll(const struct sensor *imu)
 const struct imu_snapshot *imu_snapshot_peek(void)
 {
 	return &snap;
+}
+
+int imu_mahony_kp_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, -1.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	mahony_kp = v;
+
+	return 0;
+}
+
+int imu_mahony_kp_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, mahony_kp);
+}
+
+int imu_mahony_ki_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, -1.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	mahony_ki = v;
+
+	return 0;
+}
+
+int imu_mahony_ki_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, mahony_ki);
+}
+
+int imu_pt2_biquad_filter_en_apply(uint8_t len, const unsigned char *val)
+{
+	if (1u != len || 1u < val[0])
+	{
+		return -EINVAL;
+	}
+
+	pt2_biquad_filter_en = val[0];
+
+	return 0;
+}
+
+int imu_pt2_biquad_filter_en_query(unsigned char *buf, unsigned int cap)
+{
+	if (1u > cap)
+	{
+		return -EINVAL;
+	}
+
+	buf[0] = pt2_biquad_filter_en;
+
+	return 1;
 }

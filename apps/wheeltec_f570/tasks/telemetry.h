@@ -74,5 +74,7 @@ int telemetry_feed_flt(uint8_t ch, float val);
 void telemetry_push(struct tty *bt);
 int telemetry_mask_apply(uint8_t len, const unsigned char *val);
 int telemetry_mask_query(unsigned char *buf, unsigned int cap);
+int telemetry_en_apply(uint8_t len, const unsigned char *val);
+int telemetry_en_query(unsigned char *buf, unsigned int cap);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_TELEMETRY_HEADER__	*/

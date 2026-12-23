@@ -157,8 +157,7 @@ int kalman_filter_position_update(struct kalman_filter_position *kf,
 	return 1;
 }
 
-void kalman_filter_position_reset_position(struct kalman_filter_position *kf)
+void kalman_filter_position_reset(struct kalman_filter_position *kf)
 {
-	kf->px = 0.0f;
-	kf->py = 0.0f;
+	kalman_filter_position_init(kf, kf->q_vel, kf->r_oflow);
 }

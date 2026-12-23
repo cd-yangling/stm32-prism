@@ -33,11 +33,13 @@
 /* Copyright (C) 2026 YangLing */
 
 #include <stdint.h>
+#include <errno.h>
 #include "tick.h"
 #include "lib/app_math.h"
 #include "lib/kf/kalman_filter_1d.h"
 #include "lib/kf/kalman_filter_altitude.h"
 #include "lib/kf/kalman_filter_position.h"
+#include "lib/btull/bttune.h"
 #include "tasks/imu.h"
 #include "tasks/laser.h"
 #include "tasks/oflow.h"
@@ -99,6 +101,8 @@ static struct est_gyro_win s_gwin;
 static uint32_t imu_last_seq;
 static uint32_t laser_last_seq;
 static uint32_t oflow_last_seq;
+static float range_delay_s = EST_RANGE_DELAY_S;
+static uint8_t oflow_reset_cnt;
 
 static inline uint8_t est_ceiling_dist_locked(void)
 {
@@ -209,7 +213,7 @@ static void est_update_altitude(const struct laser_snapshot *ls)
 	{
 		float z_flt = kalman_filter_1d_update(&s_kf.k1, raw_m);
 		float z_obs = est_ceiling_dist_rel_startup(z_flt)
-					+ s_kf.k2.vz * EST_RANGE_DELAY_S;
+					+ s_kf.k2.vz * range_delay_s;
 
 		kalman_filter_altitude_update(&s_kf.k2, z_obs);
 	}
@@ -309,4 +313,178 @@ void est_poll(void)
 const struct est_snapshot *est_snapshot_peek(void)
 {
 	return &snap;
+}
+
+int est_range_delay_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, -1.0f, 0.1f, &v))
+	{
+		return -EINVAL;
+	}
+
+	range_delay_s = v;
+
+	return 0;
+}
+
+int est_range_delay_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, range_delay_s);
+}
+
+int est_k1_q_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k1.q = v;
+
+	return 0;
+}
+
+int est_k1_q_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k1.q);
+}
+
+int est_k1_r_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k1.r = v;
+
+	return 0;
+}
+
+int est_k1_r_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k1.r);
+}
+
+int est_k2_q_vel_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k2.q_vel = v;
+
+	return 0;
+}
+
+int est_k2_q_vel_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k2.q_vel);
+}
+
+int est_k2_q_bias_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k2.q_bias = v;
+
+	return 0;
+}
+
+int est_k2_q_bias_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k2.q_bias);
+}
+
+int est_k2_r_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k2.r_laser = v;
+
+	return 0;
+}
+
+int est_k2_r_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k2.r_laser);
+}
+
+int est_k3_q_vel_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k3.q_vel = v;
+
+	return 0;
+}
+
+int est_k3_q_vel_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k3.q_vel);
+}
+
+int est_k3_r_apply(uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
+	{
+		return -EINVAL;
+	}
+
+	s_kf.k3.r_oflow = v;
+
+	return 0;
+}
+
+int est_k3_r_query(unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, s_kf.k3.r_oflow);
+}
+
+int est_oflow_reset_apply(uint8_t len, const unsigned char *val)
+{
+	(void)len;
+	(void)val;
+	oflow_reset_cnt++;
+	kalman_filter_position_reset(&s_kf.k3);
+
+	return 0;
+}
+
+int est_oflow_reset_query(unsigned char *buf, unsigned int cap)
+{
+	if (1u > cap)
+	{
+		return -EINVAL;
+	}
+
+	buf[0] = oflow_reset_cnt;
+
+	return 1;
 }

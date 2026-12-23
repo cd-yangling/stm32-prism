@@ -61,6 +61,7 @@ static uint32_t				interval_cyc;
 static uint32_t				deadline_cyc;
 static uint8_t				seq;
 static int32_t				slots[64];
+static uint8_t				tlm_en = 1u;
 
 static int tlm_feed_plain_int(uint8_t ch, int32_t val)
 {
@@ -196,6 +197,30 @@ int telemetry_mask_query(unsigned char *buf, unsigned int cap)
 	return 8;
 }
 
+int telemetry_en_apply(uint8_t len, const unsigned char *val)
+{
+	if (1u != len || 1u < val[0])
+	{
+		return -EINVAL;
+	}
+
+	tlm_en = val[0];
+
+	return 0;
+}
+
+int telemetry_en_query(unsigned char *buf, unsigned int cap)
+{
+	if (1u > cap)
+	{
+		return -EINVAL;
+	}
+
+	buf[0] = tlm_en;
+
+	return 1;
+}
+
 void telemetry_init(void)
 {
 	mask = 0u;
@@ -231,6 +256,11 @@ void telemetry_push(struct tty *bt)
 	uint32_t		iv;
 	uint8_t			flen;
 	int				len;
+
+	if (!tlm_en)
+	{
+		return;
+	}
 
 	if ((0u != mask) && (0u == interval_cyc))
 	{

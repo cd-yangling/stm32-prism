@@ -89,6 +89,12 @@ static const struct buzzer_pattern imu_fail_seq[] =
 	{0u, 0u, 0u},
 };
 
+static const struct buzzer_pattern tune_seq[] =
+{
+	{300u, 0u, 1u},
+	{0u, 0u, 0u},
+};
+
 static const struct buzzer_pattern *const buzz_tab[] =
 {
 	[BUZZ_BOOT]		= boot_seq,
@@ -97,6 +103,7 @@ static const struct buzzer_pattern *const buzz_tab[] =
 	[BUZZ_OTA_IN]	= ota_in_seq,
 	[BUZZ_OTA_OUT]	= ota_out_seq,
 	[BUZZ_IMU_FAIL]	= imu_fail_seq,
+	[BUZZ_TUNE]		= tune_seq,
 };
 
 enum buzzer_state

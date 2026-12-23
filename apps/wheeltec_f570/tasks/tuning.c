@@ -39,6 +39,9 @@
 #include "subsys/tty.h"
 #include "tasks/tuning.h"
 #include "tasks/telemetry.h"
+#include "tasks/est.h"
+#include "tasks/imu.h"
+#include "tasks/buzzer.h"
 #include "lib/btproto.h"
 #include "lib/btull/bttune.h"
 #include "lib/gadget/util.h"
@@ -47,7 +50,20 @@ static struct btproto	proto;
 
 static const struct tune_key_def key_tab[] =
 {
-	{ TUNE_K_TLM_MASK, telemetry_mask_apply, telemetry_mask_query },
+	{ TUNE_K_TLM_MASK,			telemetry_mask_apply,	telemetry_mask_query },
+	{ TUNE_K_TLM_EN,			telemetry_en_apply,		telemetry_en_query },
+	{ TUNE_K_IMU_MAHONY_KP,		imu_mahony_kp_apply,	imu_mahony_kp_query },
+	{ TUNE_K_IMU_MAHONY_KI,		imu_mahony_ki_apply,	imu_mahony_ki_query },
+	{ TUNE_K_EST_RANGE_DELAY_S,	est_range_delay_apply,	est_range_delay_query },
+	{ TUNE_K_EST_K1_Q,			est_k1_q_apply,			est_k1_q_query },
+	{ TUNE_K_EST_K1_R,			est_k1_r_apply,			est_k1_r_query },
+	{ TUNE_K_EST_K2_Q_VEL,		est_k2_q_vel_apply,		est_k2_q_vel_query },
+	{ TUNE_K_EST_K2_Q_BIAS,		est_k2_q_bias_apply,	est_k2_q_bias_query },
+	{ TUNE_K_EST_K2_R,			est_k2_r_apply,			est_k2_r_query },
+	{ TUNE_K_EST_K3_Q_VEL,		est_k3_q_vel_apply,		est_k3_q_vel_query },
+	{ TUNE_K_EST_K3_R,			est_k3_r_apply,			est_k3_r_query },
+	{ TUNE_K_EST_OFLOW_RESET,	est_oflow_reset_apply,	est_oflow_reset_query },
+	{ TUNE_K_IMU_PT2_BIQUAD_FILTER_EN,	imu_pt2_biquad_filter_en_apply,	imu_pt2_biquad_filter_en_query },
 };
 
 static void tune_set_handle(const struct btproto_rec *r, struct tty *bt)
@@ -56,6 +72,7 @@ static void tune_set_handle(const struct btproto_rec *r, struct tty *bt)
 	int				len;
 
 	(void)bttune_set_apply(r, key_tab, ARRAY_SIZE(key_tab));
+	(void)buzzer_play(BUZZ_TUNE);
 	len = bttune_set_ack_build(out, key_tab, ARRAY_SIZE(key_tab));
 
 	if (0 < len)

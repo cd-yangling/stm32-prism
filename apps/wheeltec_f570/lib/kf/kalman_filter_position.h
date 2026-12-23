@@ -64,6 +64,6 @@ int kalman_filter_position_update(struct kalman_filter_position *kf,
 	float gyro_rad_x, float gyro_rad_y,
 	float height_m, float yaw_cos, float yaw_sin);
 
-void kalman_filter_position_reset_position(struct kalman_filter_position *kf);
+void kalman_filter_position_reset(struct kalman_filter_position *kf);
 
 #endif	/*	__APPS_WHEELTEC_F570_LIB_KF_KALMAN_FILTER_POSITION_HEADER__	*/
