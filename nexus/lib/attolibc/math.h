@@ -42,5 +42,6 @@ float sqrtf(float x);
 float expf(float x);
 
 #define	signbit(x)	__builtin_signbit(x)
+#define	fabsf(x)	__builtin_fabsf(x)
 
 #endif	//	__NEXUS_LIB_ATTOLIBC_MATH_HEADER__

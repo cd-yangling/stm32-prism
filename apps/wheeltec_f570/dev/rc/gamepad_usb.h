@@ -35,12 +35,21 @@
 #ifndef __APPS_WHEELTEC_F570_DEV_RC_GAMEPAD_USB_HEADER__
 #define __APPS_WHEELTEC_F570_DEV_RC_GAMEPAD_USB_HEADER__
 
+#include <stdint.h>
+
 #include "lib/gamepad_decode.h"
 
 struct usbh_bus;
 
+struct gamepad_usb_snapshot
+{
+	struct gamepad_usb_dat	dat;
+	uint8_t					attached;
+	uint32_t				sequence;
+	uint32_t				ts_cyc;
+};
+
 void gamepad_usb_init(const struct usbh_bus *b);
-struct gamepad_usb_dat gamepad_usb_get(void);
-unsigned char gamepad_usb_attached(void);
+const struct gamepad_usb_snapshot *gamepad_usb_snapshot_peek(void);
 
 #endif

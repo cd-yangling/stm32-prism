@@ -122,6 +122,10 @@ static const struct tlm_ch_def chans[64] =
 	[TLM_CH_EST_VY_MPS]			= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
 	[TLM_CH_EST_PX_M]			= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
 	[TLM_CH_EST_PY_M]			= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_RC_ROLL_CMD]		= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_RC_PITCH_CMD]		= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_RC_YAW_RATE_CMD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
+	[TLM_CH_RC_CLIMB_RATE_CMD]	= { .width = 4u, .is_flt = 1u, .feed_flt = tlm_feed_plain_flt },
 };
 
 static uint32_t tlm_interval_calc(uint64_t m, uint32_t baud)

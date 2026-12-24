@@ -36,10 +36,24 @@
 #ifndef	__APPS_WHEELTEC_F570_TASKS_RC_HEADER__
 #define	__APPS_WHEELTEC_F570_TASKS_RC_HEADER__
 
+#include <stdint.h>
+
 struct usbh_bus;
+
+struct rc_snapshot
+{
+	float		roll_cmd;
+	float		pitch_cmd;
+	float		yaw_rate_cmd;
+	float		climb_rate_cmd;
+	uint8_t		attached;
+	uint32_t	sequence;
+	uint32_t	ts_cyc;
+};
 
 void rc_init(void);
 void rc_poll(const struct usbh_bus *b);
 int ota_enabled(void);
+const struct rc_snapshot *rc_snapshot_peek(void);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_RC_HEADER__	*/

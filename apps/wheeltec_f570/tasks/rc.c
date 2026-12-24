@@ -35,16 +35,20 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <math.h>
 
 #include "tick.h"
 #include "pal/usbh.h"
 #include "dev/rc/gamepad_usb.h"
+#include "lib/gadget/key_debounce.h"
+#include "lib/gadget/key_event.h"
 #include "tasks/buzzer.h"
 #include "tasks/rc.h"
+#include "tasks/telemetry.h"
 
-#define	RC_SCAN_MS		10u
-#define	RC_LONG_CNT		100u
-#define	RC_KEY_WIDTH	16u
+#define	RC_SCAN_PERIOD_MS	10u
+#define	RC_KEY_WIDTH		16u
+#define	RC_DEADZONE			0.10f
 
 enum rc_key_bit
 {
@@ -55,18 +59,28 @@ struct rc_key_def
 {
 	uint16_t	bit;
 	void		(*long_cb)(void);
+	void		(*click_cb)(void);
+	void		(*double_cb)(void);
 };
 
-struct rc_key_state
+static const struct key_debounce_cfg db_cfg =
 {
-	uint8_t		hold;
-	uint8_t		fired;
+	.debounce_press_ms = 50u,
+	.debounce_release_ms = 50u,
 };
 
-static struct rc_key_state key_state[RC_KEY_WIDTH];
+static const struct key_event_cfg ev_cfg =
+{
+	.double_ms = 400u,
+	.long_ms = 2000u,
+};
+
+static struct key_debounce_det db_det[RC_KEY_WIDTH];
+static struct key_event_det ev_det[RC_KEY_WIDTH];
 static uint16_t key_mask;
 static int ota_mode;
 static uint32_t scan_deadline;
+static struct rc_snapshot snap;
 
 int ota_enabled(void)
 {
@@ -100,14 +114,22 @@ void rc_init(void)
 
 	for (i = 0u; RC_KEY_WIDTH > i; i++)
 	{
-		key_state[i].hold = 0u;
-		key_state[i].fired = 0u;
+		key_debounce_init(&db_det[i], &db_cfg);
+		key_event_init(&ev_det[i], &ev_cfg);
 
-		if (NULL != key_def[i].long_cb)
+		if ((NULL != key_def[i].long_cb) || (NULL != key_def[i].click_cb) || (NULL != key_def[i].double_cb))
 		{
 			key_mask |= key_def[i].bit;
 		}
 	}
+
+	snap.roll_cmd = 0.0f;
+	snap.pitch_cmd = 0.0f;
+	snap.yaw_rate_cmd = 0.0f;
+	snap.climb_rate_cmd = 0.0f;
+	snap.attached = 0u;
+	snap.sequence = 0u;
+	snap.ts_cyc = 0u;
 
 	ota_mode = 0;
 	scan_deadline = tick_get();
@@ -115,41 +137,66 @@ void rc_init(void)
 
 static void key_scan(uint16_t keys)
 {
-	uint16_t live = (uint16_t)(keys & key_mask);
-	uint16_t dead = (uint16_t)(~keys & key_mask);
+	uint32_t now = tick_get();
+	uint16_t m = key_mask;
 
-	while (live)
+	while (m)
 	{
-		uint8_t idx = (uint8_t)__builtin_ctz(live);
-		struct rc_key_state *k = &key_state[idx];
+		uint8_t idx = (uint8_t)__builtin_ctz(m);
+		int raw = (int)((keys >> idx) & 1u);
+		//	手柄按键消抖
+		int stable = key_debounce_update(&db_det[idx], raw, now);
+		//	手柄按键事件序列化
+		enum key_event ev = key_event_update(&ev_det[idx], stable, now);
 
-		if (RC_LONG_CNT > k->hold)
+		switch (ev)
 		{
-			k->hold++;
+		case KEY_EVENT_SINGLE_CLICK:
+			if (NULL != key_def[idx].click_cb)
+			{
+				key_def[idx].click_cb();
+			}
+			break;
+
+		case KEY_EVENT_DOUBLE_CLICK:
+			if (NULL != key_def[idx].double_cb)
+			{
+				key_def[idx].double_cb();
+			}
+			break;
+
+		case KEY_EVENT_LONG_PRESS:
+			if (NULL != key_def[idx].long_cb)
+			{
+				key_def[idx].long_cb();
+			}
+			break;
+
+		default:
+			break;
 		}
 
-		if ((RC_LONG_CNT == k->hold) && !k->fired)
-		{
-			k->fired = 1u;
-			key_def[idx].long_cb();
-		}
-
-		live &= (uint16_t)(live - 1u);
+		m &= (uint16_t)(m - 1u);
 	}
+}
 
-	while (dead)
+static float rc_axis_shape(float v)
+{
+	float	a = fabsf(v);
+
+	if (RC_DEADZONE >= a)
 	{
-		uint8_t idx = (uint8_t)__builtin_ctz(dead);
-
-		key_state[idx].hold = 0u;
-		key_state[idx].fired = 0u;
-		dead &= (uint16_t)(dead - 1u);
+		return 0.0f;
 	}
+
+	a = (a - RC_DEADZONE) / (1.0f - RC_DEADZONE);
+
+	return (v < 0.0f) ? -a : a;
 }
 
 void rc_poll(const struct usbh_bus *b)
 {
-	struct gamepad_usb_dat dat;
+	const struct gamepad_usb_snapshot *gs;
 
 	usbh_bus_poll(b);
 
@@ -158,8 +205,26 @@ void rc_poll(const struct usbh_bus *b)
 		return;
 	}
 
-	scan_deadline = tick_get() + RC_SCAN_MS;
+	scan_deadline = tick_get() + RC_SCAN_PERIOD_MS;
 
-	dat = gamepad_usb_get();
-	key_scan(dat.keys);
+	gs = gamepad_usb_snapshot_peek();
+	key_scan(gs->dat.keys);
+
+	snap.roll_cmd = rc_axis_shape(((float)gs->dat.lx - 127.0f) / 128.0f);
+	snap.pitch_cmd = rc_axis_shape(((float)gs->dat.ly - 127.0f) / 128.0f);
+	snap.yaw_rate_cmd = rc_axis_shape(((float)gs->dat.rx - 127.0f) / 128.0f);
+	snap.climb_rate_cmd = rc_axis_shape((127.0f - (float)gs->dat.ry) / 128.0f);
+	snap.attached = gs->attached;
+	snap.sequence = gs->sequence;
+	snap.ts_cyc = gs->ts_cyc;
+
+	(void)telemetry_feed_flt(TLM_CH_RC_ROLL_CMD, snap.roll_cmd);
+	(void)telemetry_feed_flt(TLM_CH_RC_PITCH_CMD, snap.pitch_cmd);
+	(void)telemetry_feed_flt(TLM_CH_RC_YAW_RATE_CMD, snap.yaw_rate_cmd);
+	(void)telemetry_feed_flt(TLM_CH_RC_CLIMB_RATE_CMD, snap.climb_rate_cmd);
+}
+
+const struct rc_snapshot *rc_snapshot_peek(void)
+{
+	return &snap;
 }

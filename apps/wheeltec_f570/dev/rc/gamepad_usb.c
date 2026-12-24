@@ -43,6 +43,7 @@
 #include "lib/gadget/hexdump.h"
 #include "lib/gamepad_decode.h"
 
+#include "tick.h"
 #include "pal/usbh.h"
 
 #include "dev/rc/gamepad_usb.h"
@@ -56,13 +57,9 @@ enum gamepad_usb_mode
 
 static enum gamepad_usb_mode gamepad_mode;
 
-static struct gamepad_usb_dat gamepad_dat =
+static struct gamepad_usb_snapshot snap =
 {
-	127u,
-	127u,
-	127u,
-	127u,
-	0u,
+	.dat = {127u, 127u, 127u, 127u, 0u},
 };
 static const struct gamepad_usb_dat gamepad_dat_default =
 {
@@ -152,6 +149,7 @@ static USBH_StatusTypeDef gamepad_iface_init(USBH_HandleTypeDef *phost)
 
 	hid->state = USBH_HID_ERROR;
 	gamepad_mode = GAMEPAD_USB_MODE_NONE;
+	snap.attached = 0u;
 
 	for (i = 0u; ARRAY_SIZE(gamepad_vid_pid) > i; i++)
 	{
@@ -159,6 +157,7 @@ static USBH_StatusTypeDef gamepad_iface_init(USBH_HandleTypeDef *phost)
 			&& (gamepad_vid_pid[i].vid == phost->device.DevDesc.idVendor))
 		{
 			gamepad_mode = gamepad_vid_pid[i].mode;
+			snap.attached = 1u;
 			hid->Init = gamepad_init;
 			break;
 		}
@@ -237,8 +236,9 @@ static USBH_StatusTypeDef gamepad_iface_deinit(USBH_HandleTypeDef *phost)
 		phost->pActiveClass->pData = 0U;
 	}
 
-	gamepad_dat = gamepad_dat_default;
+	snap.dat = gamepad_dat_default;
 	gamepad_mode = GAMEPAD_USB_MODE_NONE;
+	snap.attached = 0u;
 
 	return USBH_OK;
 }
@@ -517,12 +517,15 @@ static USBH_StatusTypeDef gamepad_decode(USBH_HandleTypeDef *phost)
 	{
 		if (GAMEPAD_USB_MODE_PC == gamepad_mode)
 		{
-			gamepad_decode_pc(&gamepad_dat, gamepad_report_data);
+			gamepad_decode_pc(&snap.dat, gamepad_report_data);
 		}
 		else
 		{
-			gamepad_decode_android(&gamepad_dat, gamepad_report_data);
+			gamepad_decode_android(&snap.dat, gamepad_report_data);
 		}
+
+		snap.sequence++;
+		snap.ts_cyc = tick_get_cyc();
 
 #if defined(CONFIG_USBH_DEBUG)
 		char line[96];
@@ -547,14 +550,9 @@ void gamepad_usb_init(const struct usbh_bus *b)
 	USBH_RegisterClass((USBH_HandleTypeDef *)usbh_bus_host_handle(b), &gamepad_hid_android);
 }
 
-struct gamepad_usb_dat gamepad_usb_get(void)
+const struct gamepad_usb_snapshot *gamepad_usb_snapshot_peek(void)
 {
-	return gamepad_dat;
-}
-
-unsigned char gamepad_usb_attached(void)
-{
-	return GAMEPAD_USB_MODE_NONE != gamepad_mode;
+	return &snap;
 }
 
 #endif
