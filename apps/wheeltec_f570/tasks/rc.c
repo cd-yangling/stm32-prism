@@ -44,15 +44,19 @@
 #include "lib/gadget/key_event.h"
 #include "tasks/buzzer.h"
 #include "tasks/rc.h"
+#include "tasks/safety.h"
 #include "tasks/telemetry.h"
 
-#define	RC_SCAN_PERIOD_MS	10u
-#define	RC_KEY_WIDTH		16u
-#define	RC_DEADZONE			0.10f
+#define	RC_SCAN_PERIOD_MS		10u
+#define	OTA_BEACON_PERIOD_MS	3000u
+#define	RC_KEY_WIDTH			16u
+#define	RC_DEADZONE				0.10f
+#define	RC_LINK_FRESH_CYC		(500000u * tick_cyc_per_us())
 
 enum rc_key_bit
 {
-	RC_KEY_SELECT = (1u << 0),
+	RC_KEY_SELECT	= (1u << 0),
+	RC_KEY_START	= (1u << 3),
 };
 
 struct rc_key_def
@@ -79,7 +83,8 @@ static struct key_debounce_det db_det[RC_KEY_WIDTH];
 static struct key_event_det ev_det[RC_KEY_WIDTH];
 static uint16_t key_mask;
 static int ota_mode;
-static uint32_t scan_deadline;
+static uint32_t key_scan_deadline;
+static uint32_t ota_beacon_deadline;
 static struct rc_snapshot snap;
 
 int ota_enabled(void)
@@ -92,18 +97,23 @@ static void ota_toggle(void)
 	if (ota_mode)
 	{
 		ota_mode = 0;
-		(void)buzzer_play(BUZZ_OTA_OUT);
 	}
 	else
 	{
+		if (safety_ever_armed())
+		{
+			return;
+		}
+
 		ota_mode = 1;
-		(void)buzzer_play(BUZZ_OTA_IN);
+		ota_beacon_deadline = tick_get();
 	}
 }
 
 static const struct rc_key_def key_def[RC_KEY_WIDTH] =
 {
-	[0] = { .bit = RC_KEY_SELECT, .long_cb = ota_toggle },
+	[0] = { .bit = RC_KEY_SELECT,	.long_cb = ota_toggle },
+	[3] = { .bit = RC_KEY_START,	.long_cb = safety_arm_request,	.click_cb = safety_disarm_request },
 };
 
 void rc_init(void)
@@ -128,11 +138,13 @@ void rc_init(void)
 	snap.yaw_rate_cmd = 0.0f;
 	snap.climb_rate_cmd = 0.0f;
 	snap.attached = 0u;
+	snap.link_ok = 0u;
 	snap.sequence = 0u;
 	snap.ts_cyc = 0u;
 
 	ota_mode = 0;
-	scan_deadline = tick_get();
+	key_scan_deadline = tick_get();
+	ota_beacon_deadline = tick_get();
 }
 
 static void key_scan(uint16_t keys)
@@ -180,6 +192,17 @@ static void key_scan(uint16_t keys)
 	}
 }
 
+static void key_reset(void)
+{
+	uint8_t i;
+
+	for (i = 0u; RC_KEY_WIDTH > i; i++)
+	{
+		key_debounce_init(&db_det[i], &db_cfg);
+		key_event_init(&ev_det[i], &ev_cfg);
+	}
+}
+
 static float rc_axis_shape(float v)
 {
 	float	a = fabsf(v);
@@ -198,25 +221,44 @@ void rc_poll(const struct usbh_bus *b)
 {
 	const struct gamepad_usb_snapshot *gs;
 
+	if (ota_mode && tick_expired(ota_beacon_deadline))
+	{
+		(void)buzzer_play(BUZZ_OTA_BEACON);
+		ota_beacon_deadline = tick_get() + OTA_BEACON_PERIOD_MS;
+	}
+
 	usbh_bus_poll(b);
 
-	if (!tick_expired(scan_deadline))
+	if (!tick_expired(key_scan_deadline))
 	{
 		return;
 	}
 
-	scan_deadline = tick_get() + RC_SCAN_PERIOD_MS;
+	key_scan_deadline = tick_get() + RC_SCAN_PERIOD_MS;
 
 	gs = gamepad_usb_snapshot_peek();
-	key_scan(gs->dat.keys);
 
-	snap.roll_cmd = rc_axis_shape(((float)gs->dat.lx - 127.0f) / 128.0f);
-	snap.pitch_cmd = rc_axis_shape(((float)gs->dat.ly - 127.0f) / 128.0f);
-	snap.yaw_rate_cmd = rc_axis_shape(((float)gs->dat.rx - 127.0f) / 128.0f);
-	snap.climb_rate_cmd = rc_axis_shape((127.0f - (float)gs->dat.ry) / 128.0f);
 	snap.attached = gs->attached;
 	snap.sequence = gs->sequence;
 	snap.ts_cyc = gs->ts_cyc;
+
+	snap.link_ok = (0u != snap.sequence)
+		&& (0u != snap.attached)
+		&& (RC_LINK_FRESH_CYC > (tick_get_cyc() - snap.ts_cyc));
+
+	if (snap.link_ok)
+	{
+		key_scan(gs->dat.keys);
+	}
+	else
+	{
+		key_reset();
+	}
+
+	snap.roll_cmd = snap.link_ok ? rc_axis_shape(((float)gs->dat.lx - 127.0f) / 128.0f) : 0.0f;
+	snap.pitch_cmd = snap.link_ok ? rc_axis_shape(((float)gs->dat.ly - 127.0f) / 128.0f) : 0.0f;
+	snap.yaw_rate_cmd = snap.link_ok ? rc_axis_shape(((float)gs->dat.rx - 127.0f) / 128.0f) : 0.0f;
+	snap.climb_rate_cmd = snap.link_ok ? rc_axis_shape((127.0f - (float)gs->dat.ry) / 128.0f) : 0.0f;
 
 	(void)telemetry_feed_flt(TLM_CH_RC_ROLL_CMD, snap.roll_cmd);
 	(void)telemetry_feed_flt(TLM_CH_RC_PITCH_CMD, snap.pitch_cmd);

@@ -52,6 +52,7 @@
 #define	BTTLM_PAYLOAD_MAX		(BTTLM_HDR_LEN + BTTLM_FIELDS_MAX)
 #define	BTTLM_FRAME_OVERHEAD	(BTTLM_HDR_LEN + BTPROTO_OVERHEAD)
 
-int bttlm_dat_psh_build(unsigned char *out, uint8_t seq, uint32_t ts_us, const unsigned char *fields, unsigned short flen);
+int bttlm_dat_psh_build(unsigned char *out, unsigned char seq, unsigned int ts_us, const unsigned char *fields, unsigned short flen);
+int bttlm_status_psh_build(unsigned char *out, const unsigned char *pl, unsigned short plen);
 
 #endif	/*	__APPS_WHEELTEC_F570_LIB_BTULL_BTTLM_HEADER__	*/

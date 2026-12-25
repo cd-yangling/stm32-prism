@@ -47,6 +47,7 @@ struct rc_snapshot
 	float		yaw_rate_cmd;
 	float		climb_rate_cmd;
 	uint8_t		attached;
+	uint8_t		link_ok;
 	uint32_t	sequence;
 	uint32_t	ts_cyc;
 };

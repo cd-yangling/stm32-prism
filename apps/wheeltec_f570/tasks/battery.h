@@ -42,6 +42,7 @@ struct sensor;
 void battery_init(void);
 void battery_poll(const struct sensor *vbat);
 uint32_t battery_get_mv(void);
+int battery_vbat_low(void);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_BATTERY_HEADER__	*/
 

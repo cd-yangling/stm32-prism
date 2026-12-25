@@ -39,14 +39,20 @@
 #include "subsys/tty.h"
 #include "pal/uart.h"
 #include "tasks/telemetry.h"
+#include "tasks/imu.h"
+#include "tasks/laser.h"
+#include "tasks/oflow.h"
+#include "tasks/rc.h"
+#include "tasks/safety.h"
 #include "lib/btull/bttlm.h"
 #include "lib/gadget/util.h"
 #include <errno.h>
 
-#define	TLM_BW_PCT				60u
-#define	TLM_INTERVAL_MIN_US		2000u
-#define	TLM_FIELDS_MAX			256u
-#define	TLM_OUT_MAX				280u
+#define	TLM_BW_PCT					60u
+#define	TLM_INTERVAL_MIN_US			2000u
+#define	TLM_FIELDS_MAX				256u
+#define	TLM_OUT_MAX					280u
+#define	TLM_STATUS_INTERVAL_CYC		(1000000u * tick_cyc_per_us())	//	1Hz
 
 struct tlm_ch_def
 {
@@ -62,6 +68,7 @@ static uint32_t				deadline_cyc;
 static uint8_t				seq;
 static int32_t				slots[64];
 static uint8_t				tlm_en = 1u;
+static uint32_t				status_deadline_cyc;
 
 static int tlm_feed_plain_int(uint8_t ch, int32_t val)
 {
@@ -95,6 +102,31 @@ static int tlm_feed_reject(uint8_t ch, int32_t val)
 	(void)val;
 
 	return -EINVAL;
+}
+
+static void tlm_health_gather(uint8_t *pl)
+{
+	const struct safety_snapshot	*ss;
+	const struct rc_snapshot		*rc;
+	const struct laser_snapshot	*ls;
+	const struct oflow_snapshot	*of;
+	uint32_t			bits;
+
+	ss = safety_snapshot_peek();
+	rc = rc_snapshot_peek();
+	ls = laser_snapshot_peek();
+	of = oflow_snapshot_peek();
+
+	bits = (uint32_t)ss->armed
+			| ((uint32_t)ss->fault << 1)
+			| ((uint32_t)ss->mode_en << 4)
+			| ((uint32_t)(imu_calib_ok() ? 1u : 0u) << 5)
+			| ((uint32_t)ls->link_ok << 6)
+			| ((uint32_t)of->link_ok << 7)
+			| ((uint32_t)rc->link_ok << 8);
+
+	put_le32(pl, (uint32_t)bits);
+	pl[4] = imu_fail_event_cnt();
 }
 
 static const struct tlm_ch_def chans[64] =
@@ -152,7 +184,7 @@ static uint32_t tlm_interval_calc(uint64_t m, uint32_t baud)
 	return (plen * 1000000u + budget - 1u) / budget;
 }
 
-static uint8_t tlm_fields_build(unsigned char *buf)
+static uint8_t tlm_fields_build(uint8_t *buf)
 {
 	uint64_t	m = mask;
 	uint8_t		pos = 0u;
@@ -165,7 +197,7 @@ static uint8_t tlm_fields_build(unsigned char *buf)
 
 		for (w = 0u; chans[bit].width > w; w++)
 		{
-			buf[pos] = (unsigned char)(v >> (8u * w));
+			buf[pos] = (uint8_t)(v >> (8u * w));
 			pos++;
 		}
 
@@ -175,7 +207,7 @@ static uint8_t tlm_fields_build(unsigned char *buf)
 	return pos;
 }
 
-int telemetry_mask_apply(uint8_t len, const unsigned char *val)
+int telemetry_mask_apply(uint8_t len, const uint8_t *val)
 {
 	if (8u != len)
 	{
@@ -188,20 +220,20 @@ int telemetry_mask_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int telemetry_mask_query(unsigned char *buf, unsigned int cap)
+int telemetry_mask_query(uint8_t *buf, unsigned int cap)
 {
 	if (8u > cap)
 	{
 		return -EINVAL;
 	}
 
-	put_le32(buf, (unsigned int)mask);
-	put_le32(buf + 4, (unsigned int)(mask >> 32));
+	put_le32(buf, (uint32_t)mask);
+	put_le32(buf + 4, (uint32_t)(mask >> 32));
 
 	return 8;
 }
 
-int telemetry_en_apply(uint8_t len, const unsigned char *val)
+int telemetry_en_apply(uint8_t len, const uint8_t *val)
 {
 	if (1u != len || 1u < val[0])
 	{
@@ -213,7 +245,7 @@ int telemetry_en_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int telemetry_en_query(unsigned char *buf, unsigned int cap)
+int telemetry_en_query(uint8_t *buf, unsigned int cap)
 {
 	if (1u > cap)
 	{
@@ -255,15 +287,27 @@ int telemetry_feed_flt(uint8_t ch, float val)
 
 void telemetry_push(struct tty *bt)
 {
-	unsigned char	out[TLM_OUT_MAX];
-	unsigned char	fields_buf[TLM_FIELDS_MAX];
+	uint8_t			out[TLM_OUT_MAX];
+	uint8_t			fields_buf[TLM_FIELDS_MAX];
 	uint32_t		iv;
 	uint8_t			flen;
 	int				len;
+	uint8_t			spl[5];
 
 	if (!tlm_en)
 	{
 		return;
+	}
+
+	if (tick_expired_cyc(status_deadline_cyc))
+	{
+		tlm_health_gather(spl);
+		len = bttlm_status_psh_build(out, spl, (uint16_t)sizeof(spl));
+		if (0 < len)
+		{
+			tty_write(bt, out, len);
+		}
+		status_deadline_cyc = tick_get_cyc() + TLM_STATUS_INTERVAL_CYC;
 	}
 
 	if ((0u != mask) && (0u == interval_cyc))

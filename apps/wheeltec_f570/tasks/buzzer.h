@@ -40,12 +40,8 @@ struct pin_desc;
 enum buzzer_beep
 {
 	BUZZ_BOOT,
-	BUZZ_OK,
-	BUZZ_FAIL,
-	BUZZ_OTA_IN,
-	BUZZ_OTA_OUT,
-	BUZZ_IMU_FAIL,
 	BUZZ_TUNE,
+	BUZZ_OTA_BEACON,
 };
 
 void buzzer_init(void);

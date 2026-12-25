@@ -46,6 +46,7 @@ struct laser_snapshot
 	int16_t		median_mm;
 	uint32_t	ts_cyc;
 	uint32_t	sequence;
+	uint8_t		link_ok;
 };
 
 void laser_init(void);

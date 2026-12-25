@@ -61,6 +61,7 @@
 #include "tasks/laser.h"
 #include "tasks/imu.h"
 #include "tasks/est.h"
+#include "tasks/safety.h"
 #include "tick.h"
 #include "die.h"
 
@@ -303,6 +304,7 @@ static void kt_poll(void)
 	oflow_poll(board.oflow);
 	laser_poll(board.laser);
 	est_poll();
+	safety_poll();
 
 	if (ota_enabled())
 	{
@@ -354,6 +356,7 @@ int main(void)
 	laser_init();
 	imu_init(board.imu);
 	est_init();
+	safety_init();
 	(void)buzzer_play(BUZZ_BOOT);
 
 	printf("wheeltec f570 up build=%08x\r\n", (unsigned int)BUILD_ID);

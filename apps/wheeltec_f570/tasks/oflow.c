@@ -36,9 +36,12 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "tick.h"
 #include "dev/sensor/lc307.h"
 #include "tasks/telemetry.h"
 #include "tasks/oflow.h"
+
+#define	OFLOW_FRESH_CYC		(150000u * tick_cyc_per_us())
 
 static struct oflow_snapshot snap;
 
@@ -70,6 +73,9 @@ void oflow_poll(struct lc307 *s)
 
 	telemetry_feed_flt(TLM_CH_OFLOW_FX_RAD, snap.fx_rads);
 	telemetry_feed_flt(TLM_CH_OFLOW_FY_RAD, snap.fy_rads);
+
+	snap.link_ok = (0u != snap.sequence)
+		&& (OFLOW_FRESH_CYC > (tick_get_cyc() - snap.ts_cyc));
 }
 
 const struct oflow_snapshot *oflow_snapshot_peek(void)

@@ -152,3 +152,8 @@ uint32_t battery_get_mv(void)
 	return last_mv;
 }
 
+int battery_vbat_low(void)
+{
+	return (last_mv < BAT_VBAT_LOW_MV);
+}
+

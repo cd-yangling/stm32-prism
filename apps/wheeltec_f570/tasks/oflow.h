@@ -48,6 +48,7 @@ struct oflow_snapshot
 	uint32_t	ts_cyc;
 	uint32_t	sequence;
 	uint32_t	invalid_n;
+	uint8_t		link_ok;
 };
 
 void oflow_init(void);

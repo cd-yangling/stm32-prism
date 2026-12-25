@@ -59,11 +59,13 @@ struct imu_snapshot
 void imu_init(const struct sensor *imu);
 void imu_poll(const struct sensor *imu);
 const struct imu_snapshot *imu_snapshot_peek(void);
-int imu_mahony_kp_apply(uint8_t len, const unsigned char *val);
-int imu_mahony_kp_query(unsigned char *buf, unsigned int cap);
-int imu_mahony_ki_apply(uint8_t len, const unsigned char *val);
-int imu_mahony_ki_query(unsigned char *buf, unsigned int cap);
-int imu_pt2_biquad_filter_en_apply(uint8_t len, const unsigned char *val);
-int imu_pt2_biquad_filter_en_query(unsigned char *buf, unsigned int cap);
+int imu_calib_ok(void);
+uint8_t imu_fail_event_cnt(void);
+int imu_mahony_kp_apply(uint8_t len, const uint8_t *val);
+int imu_mahony_kp_query(uint8_t *buf, unsigned int cap);
+int imu_mahony_ki_apply(uint8_t len, const uint8_t *val);
+int imu_mahony_ki_query(uint8_t *buf, unsigned int cap);
+int imu_pt2_biquad_filter_en_apply(uint8_t len, const uint8_t *val);
+int imu_pt2_biquad_filter_en_query(uint8_t *buf, unsigned int cap);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_IMU_HEADER__	*/

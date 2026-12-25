@@ -36,9 +36,12 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "tick.h"
 #include "dev/sensor/stp23l.h"
 #include "tasks/telemetry.h"
 #include "tasks/laser.h"
+
+#define	LASER_FRESH_CYC		(300000u * tick_cyc_per_us())
 
 static struct laser_snapshot snap;
 
@@ -87,6 +90,9 @@ void laser_poll(struct stp23l *s)
 		(void)telemetry_feed_int(TLM_CH_LASER_DIST_MM, (int32_t)snap.median_mm);
 		stp23l_advance(s);
 	}
+
+	snap.link_ok = (0u != snap.sequence)
+		&& (LASER_FRESH_CYC > (tick_get_cyc() - snap.ts_cyc));
 }
 
 const struct laser_snapshot *laser_snapshot_peek(void)

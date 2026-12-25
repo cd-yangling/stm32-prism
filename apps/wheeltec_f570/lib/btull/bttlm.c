@@ -39,7 +39,7 @@
 #include "lib/btull/bttlm.h"
 #include "lib/gadget/util.h"
 
-int bttlm_dat_psh_build(unsigned char *out, uint8_t seq, uint32_t ts_us, const unsigned char *fields, unsigned short flen)
+int bttlm_dat_psh_build(unsigned char *out, unsigned char seq, unsigned int ts_us, const unsigned char *fields, unsigned short flen)
 {
 	unsigned char	pl[BTTLM_PAYLOAD_MAX];
 
@@ -56,6 +56,10 @@ int bttlm_dat_psh_build(unsigned char *out, uint8_t seq, uint32_t ts_us, const u
 		pl[BTTLM_HDR_LEN + i] = fields[i];
 	}
 
-	return btproto_build(out, BTPROTO_TLM_DAT_PSH, pl,
-			(unsigned short)(BTTLM_HDR_LEN + flen));
+	return btproto_build(out, BTPROTO_TLM_DAT_PSH, pl, (unsigned short)(BTTLM_HDR_LEN + flen));
+}
+
+int bttlm_status_psh_build(unsigned char *out, const unsigned char *pl, unsigned short plen)
+{
+	return btproto_build(out, BTPROTO_TLM_STATUS_PSH, pl, plen);
 }

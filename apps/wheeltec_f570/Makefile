@@ -38,6 +38,7 @@ PROJ_SRC  += tasks/oflow.c
 PROJ_SRC  += tasks/laser.c
 PROJ_SRC  += tasks/imu.c
 PROJ_SRC  += tasks/est.c
+PROJ_SRC  += tasks/safety.c
 PROJ_SRC  += lib/kf/kalman_filter_1d.c
 PROJ_SRC  += lib/kf/kalman_filter_altitude.c
 PROJ_SRC  += lib/kf/kalman_filter_position.c

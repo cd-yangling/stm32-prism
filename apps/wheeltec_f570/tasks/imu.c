@@ -42,7 +42,6 @@
 #include "lib/biquad.h"
 #include "lib/pt2.h"
 #include "lib/btull/bttune.h"
-#include "tasks/buzzer.h"
 
 #if defined(CONFIG_IMU_PT2) || defined(CONFIG_IMU_BIQUAD)
 #define	IMU_NOTCH_CENTER_HZ		60.0f
@@ -62,7 +61,8 @@ struct imu_sample_dat
 
 static struct mahony_filter mf;
 static struct imu_snapshot snap;
-static uint8_t fail_latch;
+static uint8_t calib_ok;
+static uint8_t fail_count;
 static float mahony_kp = MAHONY_DEFAULT_KP;
 static float mahony_ki = MAHONY_DEFAULT_KI;
 static uint8_t pt2_biquad_filter_en = 1u;
@@ -91,6 +91,14 @@ static uint32_t sample_deadline_cyc;
 #define	IMU_SAMPLE_HZ			225u
 #endif
 
+static void imu_fail_inc(void)
+{
+	if (UINT8_MAX > fail_count)
+	{
+		fail_count++;
+	}
+}
+
 static void imu_bias_set(const struct sensor *imu)
 {
 	const uint32_t	IMU_BIAS_N			= 500u;
@@ -105,7 +113,7 @@ static void imu_bias_set(const struct sensor *imu)
 		if (sensor_sample_fetch(imu)
 			|| sensor_channel_get_raw(imu, SENSOR_CHAN_GYRO_XYZ, g))
 		{
-			(void)buzzer_play(BUZZ_IMU_FAIL);
+			imu_fail_inc();
 			return;
 		}
 
@@ -124,6 +132,7 @@ static void imu_bias_set(const struct sensor *imu)
 	}
 
 	sensor_attr_set_raw(imu, SENSOR_CHAN_GYRO_XYZ, SENSOR_ATTR_OFFSET, b);
+	calib_ok = 1u;
 }
 
 #if defined(CONFIG_ICM20948_INT)
@@ -164,11 +173,7 @@ static int imu_sample_due(float *dt)
 
 			if ((0u == diff_cyc) || (IMU_DRDY_MAX_US < diff_us))
 			{
-				if (!fail_latch)
-				{
-					fail_latch = 1u;
-					(void)buzzer_play(BUZZ_IMU_FAIL);
-				}
+				imu_fail_inc();
 
 				return 0;
 			}
@@ -200,16 +205,10 @@ static int imu_fetch(const struct sensor *imu, struct imu_sample_dat *isd)
 		|| sensor_channel_get(imu, SENSOR_CHAN_GYRO_XYZ, g)
 		|| sensor_channel_get(imu, SENSOR_CHAN_ACCEL_XYZ, a))
 	{
-		if (!fail_latch)
-		{
-			fail_latch = 1u;
-			(void)buzzer_play(BUZZ_IMU_FAIL);
-		}
+		imu_fail_inc();
 
 		return -EIO;
 	}
-
-	fail_latch = 0u;
 
 	isd->ax = sensor_value_to_float(&a[0]);
 	isd->ay = sensor_value_to_float(&a[1]);
@@ -289,7 +288,7 @@ void imu_init(const struct sensor *imu)
 #if defined(CONFIG_ICM20948_INT)
 	if (sensor_trigger_set(imu, &drdy_trig, drdy_isr))
 	{
-		(void)buzzer_play(BUZZ_IMU_FAIL);
+		imu_fail_inc();
 	}
 #else
 	sample_deadline_cyc = tick_get_cyc();
@@ -331,7 +330,17 @@ const struct imu_snapshot *imu_snapshot_peek(void)
 	return &snap;
 }
 
-int imu_mahony_kp_apply(uint8_t len, const unsigned char *val)
+int imu_calib_ok(void)
+{
+	return (0u != calib_ok);
+}
+
+uint8_t imu_fail_event_cnt(void)
+{
+	return fail_count;
+}
+
+int imu_mahony_kp_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -345,12 +354,12 @@ int imu_mahony_kp_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int imu_mahony_kp_query(unsigned char *buf, unsigned int cap)
+int imu_mahony_kp_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, mahony_kp);
 }
 
-int imu_mahony_ki_apply(uint8_t len, const unsigned char *val)
+int imu_mahony_ki_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -364,12 +373,12 @@ int imu_mahony_ki_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int imu_mahony_ki_query(unsigned char *buf, unsigned int cap)
+int imu_mahony_ki_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, mahony_ki);
 }
 
-int imu_pt2_biquad_filter_en_apply(uint8_t len, const unsigned char *val)
+int imu_pt2_biquad_filter_en_apply(uint8_t len, const uint8_t *val)
 {
 	if (1u != len || 1u < val[0])
 	{
@@ -381,7 +390,7 @@ int imu_pt2_biquad_filter_en_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int imu_pt2_biquad_filter_en_query(unsigned char *buf, unsigned int cap)
+int imu_pt2_biquad_filter_en_query(uint8_t *buf, unsigned int cap)
 {
 	if (1u > cap)
 	{

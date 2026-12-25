@@ -59,7 +59,6 @@
 #define	EST_KF_POSITION_R		0.03f
 #define	EST_OFLOW_GATE_MPS		1.0f
 #define	EST_OFLOW_REJECT_N		2u
-#define	EST_OFLOW_FRESH_CYC		(150000u * tick_cyc_per_us())
 
 struct est_kf_state
 {
@@ -298,8 +297,7 @@ void est_poll(void)
 	snap.vy_mps = s_kf.k3.vy;
 	snap.px_m = s_kf.k3.px;
 	snap.py_m = s_kf.k3.py;
-	snap.oflow_ok = (0u != of->sequence)
-		&& (EST_OFLOW_FRESH_CYC > (tick_get_cyc() - of->ts_cyc));
+	snap.oflow_ok = of->link_ok;
 
 	(void)telemetry_feed_flt(TLM_CH_EST_Z_M, snap.z_m);
 	(void)telemetry_feed_flt(TLM_CH_EST_VZ_MPS, snap.vz_mps);
@@ -315,7 +313,7 @@ const struct est_snapshot *est_snapshot_peek(void)
 	return &snap;
 }
 
-int est_range_delay_apply(uint8_t len, const unsigned char *val)
+int est_range_delay_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -329,12 +327,12 @@ int est_range_delay_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_range_delay_query(unsigned char *buf, unsigned int cap)
+int est_range_delay_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, range_delay_s);
 }
 
-int est_k1_q_apply(uint8_t len, const unsigned char *val)
+int est_k1_q_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -348,12 +346,12 @@ int est_k1_q_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k1_q_query(unsigned char *buf, unsigned int cap)
+int est_k1_q_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k1.q);
 }
 
-int est_k1_r_apply(uint8_t len, const unsigned char *val)
+int est_k1_r_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -367,12 +365,12 @@ int est_k1_r_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k1_r_query(unsigned char *buf, unsigned int cap)
+int est_k1_r_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k1.r);
 }
 
-int est_k2_q_vel_apply(uint8_t len, const unsigned char *val)
+int est_k2_q_vel_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -386,12 +384,12 @@ int est_k2_q_vel_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k2_q_vel_query(unsigned char *buf, unsigned int cap)
+int est_k2_q_vel_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k2.q_vel);
 }
 
-int est_k2_q_bias_apply(uint8_t len, const unsigned char *val)
+int est_k2_q_bias_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -405,12 +403,12 @@ int est_k2_q_bias_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k2_q_bias_query(unsigned char *buf, unsigned int cap)
+int est_k2_q_bias_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k2.q_bias);
 }
 
-int est_k2_r_apply(uint8_t len, const unsigned char *val)
+int est_k2_r_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -424,12 +422,12 @@ int est_k2_r_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k2_r_query(unsigned char *buf, unsigned int cap)
+int est_k2_r_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k2.r_laser);
 }
 
-int est_k3_q_vel_apply(uint8_t len, const unsigned char *val)
+int est_k3_q_vel_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -443,12 +441,12 @@ int est_k3_q_vel_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k3_q_vel_query(unsigned char *buf, unsigned int cap)
+int est_k3_q_vel_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k3.q_vel);
 }
 
-int est_k3_r_apply(uint8_t len, const unsigned char *val)
+int est_k3_r_apply(uint8_t len, const uint8_t *val)
 {
 	float	v;
 
@@ -462,12 +460,12 @@ int est_k3_r_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_k3_r_query(unsigned char *buf, unsigned int cap)
+int est_k3_r_query(uint8_t *buf, unsigned int cap)
 {
 	return bttune_f32_encode(buf, cap, s_kf.k3.r_oflow);
 }
 
-int est_oflow_reset_apply(uint8_t len, const unsigned char *val)
+int est_oflow_reset_apply(uint8_t len, const uint8_t *val)
 {
 	(void)len;
 	(void)val;
@@ -477,7 +475,7 @@ int est_oflow_reset_apply(uint8_t len, const unsigned char *val)
 	return 0;
 }
 
-int est_oflow_reset_query(unsigned char *buf, unsigned int cap)
+int est_oflow_reset_query(uint8_t *buf, unsigned int cap)
 {
 	if (1u > cap)
 	{
