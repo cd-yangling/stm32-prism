@@ -43,9 +43,17 @@ struct esc_desc
 {
 	const struct dshot_dev	*dshot;
 	const struct pin_desc	*pins[4];
+	uint8_t					ch_order[4];
+	int8_t					cw[4];
 	struct dshot_cfg		cfg;
 };
 
-int		esc_init(const struct esc_desc *e);
+int esc_init(const struct esc_desc *e);
+int esc_write(const struct esc_desc *e, uint16_t fr, uint16_t br, uint16_t fl, uint16_t bl);
+int esc_motors_stop(const struct esc_desc *e);
+int8_t esc_motor_fr_cw(const struct esc_desc *e);
+int8_t esc_motor_br_cw(const struct esc_desc *e);
+int8_t esc_motor_fl_cw(const struct esc_desc *e);
+int8_t esc_motor_bl_cw(const struct esc_desc *e);
 
 #endif	//	__APPS_WHEELTEC_F570_DEV_ESC_HEADER__

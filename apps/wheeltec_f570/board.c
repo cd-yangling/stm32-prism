@@ -376,10 +376,23 @@ PIN_DESC(motor1, gpioc, 6, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
 PIN_DESC(motor2, gpioc, 7, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
 PIN_DESC(motor3, gpioc, 8, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
 PIN_DESC(motor4, gpioc, 9, PIN_ALT | PIN_MUX(3) | PIN_SPEED_VERY_HIGH);
+/*	俯视布局
+ *	通道: FR=v[3]/PC9  BR=v[0]/PC6  FL=v[2]/PC8  BL=v[1]/PC7
+ *
+ *	BL(逆)      FL(顺)
+ *	   \         /
+ *	    \       /
+ *	     ------> 机头
+ *	    /       \
+ *	   /         \
+ *	BR(顺)      FR(逆)
+ */
 static const struct esc_desc esc1 =
 {
 	.dshot			= &tim8,
 	.pins			= {&motor1, &motor2, &motor3, &motor4},
+	.ch_order		= {3u, 0u, 2u, 1u},
+	.cw				= {-1, 1, 1, -1},
 	.cfg			=
 	{
 		.rate		= DSHOT_RATE_300,

@@ -36,6 +36,30 @@
 #include <stddef.h>
 #include "dev/esc.h"
 
+enum motor_id
+{
+	MOTOR_FR = 0,
+	MOTOR_BR,
+	MOTOR_FL,
+	MOTOR_BL,
+	MOTOR_COUNT,
+};
+
+static uint16_t esc_thr_map(uint16_t thr)
+{
+	if (DSHOT_THROTTLE_MIN > thr)
+	{
+		return DSHOT_VALUE_STOP;
+	}
+
+	if (DSHOT_THROTTLE_MAX < thr)
+	{
+		return DSHOT_THROTTLE_MAX;
+	}
+
+	return thr;
+}
+
 int esc_init(const struct esc_desc *e)
 {
 	if ((NULL == e) || (NULL == e->dshot) || (NULL == e->pins[0])
@@ -50,4 +74,46 @@ int esc_init(const struct esc_desc *e)
 	}
 
 	return dshot_init(e->dshot, &e->cfg);
+}
+
+int esc_write(const struct esc_desc *e, uint16_t fr, uint16_t br, uint16_t fl, uint16_t bl)
+{
+	uint16_t	out[MOTOR_COUNT];
+
+	if ((NULL == e) || (NULL == e->dshot))
+	{
+		return -EINVAL;
+	}
+
+	out[e->ch_order[MOTOR_FR]] = esc_thr_map(fr);
+	out[e->ch_order[MOTOR_BR]] = esc_thr_map(br);
+	out[e->ch_order[MOTOR_FL]] = esc_thr_map(fl);
+	out[e->ch_order[MOTOR_BL]] = esc_thr_map(bl);
+
+	return dshot_write(e->dshot, out, (uint32_t)MOTOR_COUNT);
+}
+
+int esc_motors_stop(const struct esc_desc *e)
+{
+	return esc_write(e, 0u, 0u, 0u, 0u);
+}
+
+int8_t esc_motor_fr_cw(const struct esc_desc *e)
+{
+	return e->cw[MOTOR_FR];
+}
+
+int8_t esc_motor_br_cw(const struct esc_desc *e)
+{
+	return e->cw[MOTOR_BR];
+}
+
+int8_t esc_motor_fl_cw(const struct esc_desc *e)
+{
+	return e->cw[MOTOR_FL];
+}
+
+int8_t esc_motor_bl_cw(const struct esc_desc *e)
+{
+	return e->cw[MOTOR_BL];
 }

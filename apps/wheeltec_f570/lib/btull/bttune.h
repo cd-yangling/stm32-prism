@@ -54,6 +54,10 @@
 #define	TUNE_K_EST_OFLOW_RESET			0x0Du
 #define	TUNE_K_IMU_PT2_BIQUAD_FILTER_EN	0x0Eu
 
+#define	TUNE_K_MOTOR_TEST_EN			0xC0u
+#define	TUNE_K_MOTOR_TEST_SEL			0xC1u
+#define	TUNE_K_MOTOR_TEST_THR			0xC2u
+
 /*
  * TUNE 帧 payload 布局(SET/SET_ACK/GET_ACK 共用 TLV 键值表, GET 空 payload):
  *

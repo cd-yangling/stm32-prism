@@ -42,6 +42,7 @@
 #include "tasks/est.h"
 #include "tasks/imu.h"
 #include "tasks/buzzer.h"
+#include "tasks/motor_test.h"
 #include "lib/btproto.h"
 #include "lib/btull/bttune.h"
 #include "lib/gadget/util.h"
@@ -64,6 +65,11 @@ static const struct tune_key_def key_tab[] =
 	{ TUNE_K_EST_K3_R,			est_k3_r_apply,			est_k3_r_query },
 	{ TUNE_K_EST_OFLOW_RESET,	est_oflow_reset_apply,	est_oflow_reset_query },
 	{ TUNE_K_IMU_PT2_BIQUAD_FILTER_EN,	imu_pt2_biquad_filter_en_apply,	imu_pt2_biquad_filter_en_query },
+#if defined(CONFIG_MOTOR_TEST)
+	{ TUNE_K_MOTOR_TEST_EN,		motor_test_en_apply,	motor_test_en_query },
+	{ TUNE_K_MOTOR_TEST_SEL,	motor_test_sel_apply,	motor_test_sel_query },
+	{ TUNE_K_MOTOR_TEST_THR,	motor_test_thr_apply,	motor_test_thr_query },
+#endif
 };
 
 static void tune_set_handle(const struct btproto_rec *r, struct tty *bt)
