@@ -47,6 +47,7 @@
 #include "dev/sensor/stp23l.h"
 #include "pal/usbh.h"
 #include "dev/rc/gamepad_usb.h"
+#include "control/control.h"
 #include "tasks/ota.h"
 #include "tasks/buzzer.h"
 #include "tasks/battery.h"
@@ -205,6 +206,7 @@ int main(void)
 	imu_init(board.imu);
 	est_init();
 	safety_init();
+	control_init();
 #if defined(CONFIG_MOTOR_TEST)
 	motor_test_init();
 #endif

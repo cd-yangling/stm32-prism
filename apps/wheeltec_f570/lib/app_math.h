@@ -44,6 +44,8 @@ float app_atan2f(float y, float x);
 float app_sqrtf(float x);
 float app_rsqrtf(float x);
 float constrainf(float x, float lo, float hi);
+float min_float(float a, float b);
+float max_float(float a, float b);
 
 float mahony_sinf(float x);
 float mahony_cosf(float x);

@@ -36,15 +36,6 @@
 #include <stddef.h>
 #include "dev/esc.h"
 
-enum motor_id
-{
-	MOTOR_FR = 0,
-	MOTOR_BR,
-	MOTOR_FL,
-	MOTOR_BL,
-	MOTOR_COUNT,
-};
-
 static uint16_t esc_thr_map(uint16_t thr)
 {
 	if (DSHOT_THROTTLE_MIN > thr)
@@ -78,6 +69,10 @@ int esc_init(const struct esc_desc *e)
 
 int esc_write(const struct esc_desc *e, uint16_t fr, uint16_t br, uint16_t fl, uint16_t bl)
 {
+#if !defined(CONFIG_ESC_OUT_EN)
+	return -EPERM;
+#endif
+
 	uint16_t	out[MOTOR_COUNT];
 
 	if ((NULL == e) || (NULL == e->dshot))
@@ -98,22 +93,22 @@ int esc_motors_stop(const struct esc_desc *e)
 	return esc_write(e, 0u, 0u, 0u, 0u);
 }
 
-int8_t esc_motor_fr_cw(const struct esc_desc *e)
+float esc_motor_fr_cw(const struct esc_desc *e)
 {
 	return e->cw[MOTOR_FR];
 }
 
-int8_t esc_motor_br_cw(const struct esc_desc *e)
+float esc_motor_br_cw(const struct esc_desc *e)
 {
 	return e->cw[MOTOR_BR];
 }
 
-int8_t esc_motor_fl_cw(const struct esc_desc *e)
+float esc_motor_fl_cw(const struct esc_desc *e)
 {
 	return e->cw[MOTOR_FL];
 }
 
-int8_t esc_motor_bl_cw(const struct esc_desc *e)
+float esc_motor_bl_cw(const struct esc_desc *e)
 {
 	return e->cw[MOTOR_BL];
 }

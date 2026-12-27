@@ -39,21 +39,34 @@
 #include "pal/dshot.h"
 #include "pal/pin.h"
 
+enum motor_id
+{
+	MOTOR_FR = 0,
+	MOTOR_BR,
+	MOTOR_FL,
+	MOTOR_BL,
+	MOTOR_COUNT,
+};
+
+#if defined(CONFIG_MOTOR_TEST) && !defined(CONFIG_ESC_OUT_EN)
+#error "CONFIG_MOTOR_TEST requires CONFIG_ESC_OUT_EN"
+#endif
+
 struct esc_desc
 {
 	const struct dshot_dev	*dshot;
-	const struct pin_desc	*pins[4];
-	uint8_t					ch_order[4];
-	int8_t					cw[4];
+	const struct pin_desc	*pins[MOTOR_COUNT];
+	uint8_t					ch_order[MOTOR_COUNT];
+	float					cw[MOTOR_COUNT];
 	struct dshot_cfg		cfg;
 };
 
 int esc_init(const struct esc_desc *e);
 int esc_write(const struct esc_desc *e, uint16_t fr, uint16_t br, uint16_t fl, uint16_t bl);
 int esc_motors_stop(const struct esc_desc *e);
-int8_t esc_motor_fr_cw(const struct esc_desc *e);
-int8_t esc_motor_br_cw(const struct esc_desc *e);
-int8_t esc_motor_fl_cw(const struct esc_desc *e);
-int8_t esc_motor_bl_cw(const struct esc_desc *e);
+float esc_motor_fr_cw(const struct esc_desc *e);
+float esc_motor_br_cw(const struct esc_desc *e);
+float esc_motor_fl_cw(const struct esc_desc *e);
+float esc_motor_bl_cw(const struct esc_desc *e);
 
 #endif	//	__APPS_WHEELTEC_F570_DEV_ESC_HEADER__

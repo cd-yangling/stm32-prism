@@ -106,6 +106,26 @@ float constrainf(float x, float lo, float hi)
 	return x;
 }
 
+float min_float(float a, float b)
+{
+	if (b < a)
+	{
+		return b;
+	}
+
+	return a;
+}
+
+float max_float(float a, float b)
+{
+	if (b > a)
+	{
+		return b;
+	}
+
+	return a;
+}
+
 float mahony_sinf(float x)
 {
 	return app_sinf(x);

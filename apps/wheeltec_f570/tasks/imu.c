@@ -38,6 +38,7 @@
 #include "pal/sensor.h"
 #include "lib/gadget/algo/mahony_float.h"
 #include "tasks/imu.h"
+#include "control/control.h"
 #include "tasks/telemetry.h"
 #include "lib/biquad.h"
 #include "lib/pt2.h"
@@ -272,6 +273,8 @@ static void attitude_update(const struct imu_sample_dat *isd, float dt)
 	snap.az_ms2		= isd->az;
 	snap.dt_sec		= dt;
 	snap.sequence++;
+
+	control_perform(&snap);
 }
 
 void imu_init(const struct sensor *imu)

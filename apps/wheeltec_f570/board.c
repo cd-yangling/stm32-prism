@@ -392,11 +392,11 @@ static const struct esc_desc esc1 =
 	.dshot			= &tim8,
 	.pins			= {&motor1, &motor2, &motor3, &motor4},
 	.ch_order		= {3u, 0u, 2u, 1u},
-	.cw				= {-1, 1, 1, -1},
+	.cw				= {-1.0f, 1.0f, 1.0f, -1.0f},
 	.cfg			=
 	{
 		.rate		= DSHOT_RATE_300,
-		.n_motors	= 4u,
+		.n_motors	= MOTOR_COUNT,
 	},
 };
 #define	BOARD_ESC	(&esc1)
