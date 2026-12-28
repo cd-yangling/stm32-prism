@@ -2,10 +2,12 @@ ENTRY(Reset_Handler)
 
 _estack = ORIGIN(RAM) + LENGTH(RAM);
 PROVIDE(RAM_LEN = 128K);
+PROVIDE(CCM_LEN = 0);
 
 MEMORY
 {
     RAM (rwx) : ORIGIN = 0x20000000, LENGTH = RAM_LEN
+    CCM (rwx) : ORIGIN = 0x10000000, LENGTH = CCM_LEN
 }
 
 SECTIONS
@@ -40,6 +42,12 @@ SECTIONS
         . = ALIGN(4);
         __bss_end = .;
     } > RAM
+
+    .ccm (NOLOAD) : {
+        . = ALIGN(4);
+        *(.ccm*)
+        . = ALIGN(4);
+    } > CCM
 
     /DISCARD/ : { *(.comment) *(.note*) }
 }

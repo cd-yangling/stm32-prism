@@ -23,7 +23,7 @@ CFLAGS = $(CPU_FLAGS) $(DEFS) $(INCLUDES) \
          $(EXTRA_CFLAGS) -MMD -MP
 ASFLAGS = $(CPU_FLAGS) $(DEFS) $(INCLUDES) -nostdinc
 
-LDFLAGS = $(CPU_FLAGS) -nostdlib -Wl,--gc-sections
+LDFLAGS = $(CPU_FLAGS) -nostdlib -Wl,--gc-sections $(EXTRA_LDFLAGS)
 LDLIBS  = -lgcc
 
 ifeq ($(APP_OFFSET),0)

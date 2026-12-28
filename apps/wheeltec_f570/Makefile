@@ -20,6 +20,9 @@ BOARD_CONF+= -DCONFIG_MAHONY_MATH_ARM
 BOARD_CONF+= -DCONFIG_MAHONY_INTEGRAL_TAYLOR_2ND
 EXTRA_CFLAGS = -I../../third_party/ST/STM32Cube/STM32CubeF4/Drivers/CMSIS/DSP/Include
 PROJ_DEFS  = -DAPP_OFFSET=$(APP_OFFSET)
+EXTRA_LDFLAGS = -Wl,--defsym=CCM_LEN=$(CCM_LEN)
+OTA_BUF_SIZE = 65536
+PROJ_DEFS   += -DOTA_BUF_SIZE=$(OTA_BUF_SIZE)
 PROJ_SRC   = main.c board.c
 PROJ_SRC  += lib/deframer.c
 PROJ_SRC  += lib/gamepad_decode.c
@@ -76,6 +79,21 @@ $(BTUPLOAD_BIN): $(BTUPLOAD_SRC) $(BTUPLOAD_DEP)
 	$(Q)gcc $(BTUPLOAD_CFLAGS) $(BTUPLOAD_INC) $(BTUPLOAD_SRC) -o $@ $(BTUPLOAD_LIB)
 
 #######################################################
+
+OTA_BIN = $(shell printf '%d' $(OTA_BUF_SIZE))
+
+ota_size_check: firmware.bin
+	@sz=$$(stat -c%s firmware.bin); \
+	sz=$$(( (sz+3) & ~3 )); \
+	if [ $$sz -gt $(OTA_BIN) ]; then \
+		echo "WARNING: firmware.bin $$sz bytes exceeds OTA capacity $(OTA_BIN) - OTA upgrade will be refused by peer"; \
+	else \
+		awk -v s=$$sz -v t=$(OTA_BIN) 'BEGIN { printf "\tOTA   %8d / %8d B (%5.1f%%)\n", s, t, s*100/t }'; \
+	fi
+
+.PHONY: ota_size_check
+
+all: ota_size_check
 
 UPGRADE_MAC ?=
 UPGRADE_FORCE_ARG = $(if $(UPGRADE_FORCE),force)

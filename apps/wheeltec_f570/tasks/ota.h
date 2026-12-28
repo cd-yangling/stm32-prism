@@ -43,6 +43,10 @@
 #define	APP_OFFSET	0u
 #endif
 
+#ifndef	OTA_BUF_SIZE
+#define	OTA_BUF_SIZE		(64u * 1024u)
+#endif
+
 struct tty;
 
 void ota_init(void);

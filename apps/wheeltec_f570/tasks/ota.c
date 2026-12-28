@@ -42,7 +42,6 @@
 #include "lib/gadget/util.h"
 #include "ramflash.h"
 
-#define	OTA_BUF_SIZE		(64u * 1024u)
 #define	OTA_PROTO_VER		1u
 #define	ERR_BAD_VER			1u
 #define	ERR_TOO_BIG			2u
@@ -50,7 +49,7 @@
 #define	ERR_BAD_CRC			4u
 
 static struct btproto		proto;
-static unsigned char		img[OTA_BUF_SIZE + 4u] __attribute__((aligned(4)));
+static unsigned char		img[OTA_BUF_SIZE] __attribute__((section(".ccm"), aligned(4)));
 static unsigned int			img_size;
 static unsigned short		seq_expect;
 
