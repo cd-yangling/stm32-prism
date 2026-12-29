@@ -42,6 +42,7 @@ enum safety_fault
 	SAFETY_FAULT_RC_TIMEOUT		= (1u << 0),
 	SAFETY_FAULT_ATTITUDE		= (1u << 1),
 	SAFETY_FAULT_LOW_VOLT		= (1u << 2),
+	SAFETY_FAULT_EST			= (1u << 3),
 };
 
 enum safety_mode_en

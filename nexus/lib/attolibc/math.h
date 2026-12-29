@@ -40,8 +40,15 @@ typedef	double	double_t;
 
 float sqrtf(float x);
 float expf(float x);
+float fminf(float a, float b);
+float fmaxf(float a, float b);
 
-#define	signbit(x)	__builtin_signbit(x)
-#define	fabsf(x)	__builtin_fabsf(x)
+#define	signbit(x)			__builtin_signbit(x)
+#define	fabsf(x)			__builtin_fabsf(x)
+#define	isnan(x)			__builtin_isnan(x)
+#define	isinf(x)			__builtin_isinf(x)
+#define	isfinite(x)			__builtin_isfinite(x)
+#define	isnormal(x)			__builtin_isnormal(x)
+#define	copysignf(a, b)		__builtin_copysignf(a, b)
 
 #endif	//	__NEXUS_LIB_ATTOLIBC_MATH_HEADER__

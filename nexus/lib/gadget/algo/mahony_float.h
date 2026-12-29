@@ -44,6 +44,8 @@
 #ifndef	__NEXUS_LIB_GADGET_ALGO_MAHONY_FLOAT_HEADER__
 #define	__NEXUS_LIB_GADGET_ALGO_MAHONY_FLOAT_HEADER__
 
+#include <math.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -98,7 +100,7 @@ static inline float vec3_inv_norm(float norm_sq)
 static inline int normalize_vec3(float *x, float *y, float *z)
 {
 	float norm_sq = (*x) * (*x) + (*y) * (*y) + (*z) * (*z);
-	if (norm_sq < 1e-12f)
+	if (isnan(norm_sq) || norm_sq < 1e-12f)
 	{
 		return 0;
 	}
@@ -227,7 +229,7 @@ void mahony_filter_update_9dof(struct mahony_filter *mf,
 								float mx, float my, float mz,
 								float dt, float kp, float ki)
 {
-	if (dt <= 0.0f)
+	if (isnan(dt) || dt <= 0.0f)
 	{
 		return;
 	}

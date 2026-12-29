@@ -32,7 +32,7 @@
 
 /* Copyright (C) 2026 YangLing */
 
-
+#include <math.h>
 #include "lib/kf/kalman_filter_position.h"
 
 void kalman_filter_position_init(struct kalman_filter_position *kf, float q_vel, float r_oflow)
@@ -59,7 +59,7 @@ void kalman_filter_position_init(struct kalman_filter_position *kf, float q_vel,
 
 void kalman_filter_position_predict(struct kalman_filter_position *kf, float dt, float ax_world, float ay_world)
 {
-	if (dt <= 0.0f)
+	if (isnan(dt) || dt <= 0.0f)
 	{
 		return;
 	}
@@ -108,7 +108,7 @@ int kalman_filter_position_update(struct kalman_filter_position *kf,
 	float vx_mps;
 	float vy_mps;
 
-	if (height_m < 0.05f || height_m > 3.5f)
+	if (isnan(height_m) || height_m < 0.05f || height_m > 3.5f)
 	{
 		return 0;
 	}

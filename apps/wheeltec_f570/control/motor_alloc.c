@@ -32,6 +32,7 @@
 
 /* Copyright (C) 2026 YangLing */
 
+#include <math.h>
 #include "control/motor_alloc.h"
 #include "dev/esc.h"
 #include "lib/app_math.h"
@@ -106,8 +107,8 @@ void motor_alloc_apply(const struct esc_desc *e, float throttle, float roll,
 
 	room_up = maximum - throttle;
 	room_dn = throttle - minimum;
-	rp_up = min_float(room_up, margin);
-	rp_dn = min_float(room_dn, margin);
+	rp_up = fminf(room_up, margin);
+	rp_dn = fminf(room_dn, margin);
 
 	for (int i = 0; MOTOR_COUNT > i; i++)
 	{

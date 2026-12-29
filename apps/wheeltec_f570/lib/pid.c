@@ -32,7 +32,7 @@
 
 /* Copyright (C) 2026 YangLing */
 
-
+#include <math.h>
 #include "lib/pid.h"
 #include "lib/app_math.h"
 
@@ -48,7 +48,7 @@ float pid_update(struct pid_state *st, const struct pid_config *cfg,
 	float	err;
 	float	out;
 
-	if (!(dt_s > 0.0f))
+	if (isnan(dt_s) || dt_s <= 0.0f)
 	{
 		return st->output;
 	}

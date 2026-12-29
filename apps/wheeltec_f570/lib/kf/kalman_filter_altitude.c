@@ -32,7 +32,7 @@
 
 /* Copyright (C) 2026 YangLing */
 
-
+#include <math.h>
 #include "lib/kf/kalman_filter_altitude.h"
 
 void kalman_filter_altitude_init(struct kalman_filter_altitude *kf, float init_z, float q_vel, float q_bias, float r_laser)
@@ -63,7 +63,7 @@ void kalman_filter_altitude_init(struct kalman_filter_altitude *kf, float init_z
 
 void kalman_filter_altitude_predict(struct kalman_filter_altitude *kf, float acc_z_world, float dt)
 {
-	if (dt <= 0.0f)
+	if (isnan(dt) || dt <= 0.0f)
 	{
 		return;
 	}
@@ -107,7 +107,7 @@ void kalman_filter_altitude_update(struct kalman_filter_altitude *kf, float lase
 	float y = laser_z - kf->z;
 
 	float s = kf->p[0][0] + kf->r_laser;
-	if (s <= 1e-6f)
+	if (isnan(s) || s <= 1e-6f)
 	{
 		return;
 	}

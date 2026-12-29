@@ -34,7 +34,6 @@
 
 #include <stdint.h>
 #include <math.h>
-
 #include "tasks/battery.h"
 #include "tasks/est.h"
 #include "tasks/imu.h"
@@ -86,10 +85,16 @@ void safety_poll(void)
 			fault |= SAFETY_FAULT_RC_TIMEOUT;
 		}
 		else if ((SAFETY_TILT_LIMIT_RAD < fabsf(imu->roll_rad))
-			|| (SAFETY_TILT_LIMIT_RAD < fabsf(imu->pitch_rad)))
+			|| (SAFETY_TILT_LIMIT_RAD < fabsf(imu->pitch_rad))
+			|| isnan(imu->roll_rad) || isnan(imu->pitch_rad))
 		{
 			snap.armed = 0u;
 			fault |= SAFETY_FAULT_ATTITUDE;
+		}
+		else if (isnan(est->z_m) || isnan(est->vz_mps))
+		{
+			snap.armed = 0u;
+			fault |= SAFETY_FAULT_EST;
 		}
 	}
 

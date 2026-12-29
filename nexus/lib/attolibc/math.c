@@ -76,10 +76,40 @@ float attolibc_expf(float x)
 float expf(float x)
 #endif
 {
+	if (isnan(x))
+	{
+		return x;
+	}
 	if (0.0f > x)
 	{
 		return 1.0f / expf_pos(-x);
 	}
 
 	return expf_pos(x);
+}
+
+float fminf(float a, float b)
+{
+	if (isnan(a))
+	{
+		return b;
+	}
+	if (isnan(b))
+	{
+		return a;
+	}
+	return (b < a) ? b : a;
+}
+
+float fmaxf(float a, float b)
+{
+	if (isnan(a))
+	{
+		return b;
+	}
+	if (isnan(b))
+	{
+		return a;
+	}
+	return (a < b) ? b : a;
 }
