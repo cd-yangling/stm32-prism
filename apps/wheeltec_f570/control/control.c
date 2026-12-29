@@ -33,33 +33,68 @@
 /* Copyright (C) 2026 YangLing */
 
 #include "control/control.h"
+#include "control/attitude_control.h"
 #include "control/motor_alloc.h"
 #include "tasks/safety.h"
+#include "tasks/rc.h"
+#include "tasks/imu.h"
 #include "dev/esc.h"
 #include "board.h"
 
-void control_init(void)
+#define	MOTOR_ALLOC_MIN					150.0f
+#define	MOTOR_ALLOC_MAX					1800.0f
+#define	MOTOR_ALLOC_MARGIN_FULL			1800.0f
+
+#define	CTL_TILT_FULL_RAD				0.1745329f
+#define	CTL_YAW_RATE_FULL_RAD_S			1.0f
+
+static void ctl_output(float throttle, float roll, float pitch, float yaw)
 {
-}
+	float	motor[MOTOR_COUNT];
 
-void control_perform(const struct imu_snapshot *snap)
-{
-	const struct safety_snapshot	*safety;
-	float				motor[MOTOR_COUNT];
-
-	(void)snap;
-
-	safety = safety_snapshot_peek();
-
-	if (!safety->armed)
-	{
-		return;
-	}
-
-	motor_alloc_apply(board.esc, 0.0f, 0.0f, 0.0f, 0.0f,
+	motor_alloc_apply(board.esc, throttle, roll, pitch, yaw,
 			MOTOR_ALLOC_MIN, MOTOR_ALLOC_MAX, MOTOR_ALLOC_MARGIN_FULL, motor);
 
 	(void)esc_write(board.esc,
 			(uint16_t)(motor[MOTOR_FR] + 0.5f), (uint16_t)(motor[MOTOR_BR] + 0.5f),
 			(uint16_t)(motor[MOTOR_FL] + 0.5f), (uint16_t)(motor[MOTOR_BL] + 0.5f));
 }
+
+void control_init(void)
+{
+	attitude_control_reset();
+}
+
+void control_perform(void)
+{
+	const struct safety_snapshot	*safety;
+	const struct rc_snapshot	*rc;
+	const struct imu_snapshot	*imu;
+	float			roll_target;
+	float			pitch_target;
+	float			yaw_rate_target;
+	float			roll;
+	float			pitch;
+	float			yaw;
+
+	safety = safety_snapshot_peek();
+
+	if (!safety->armed)
+	{
+		attitude_control_reset();
+		return;
+	}
+
+	rc = rc_snapshot_peek();
+	imu = imu_snapshot_peek();
+
+	roll_target = rc->roll_cmd * CTL_TILT_FULL_RAD;
+	pitch_target = rc->pitch_cmd * CTL_TILT_FULL_RAD;
+	yaw_rate_target = rc->yaw_rate_cmd * CTL_YAW_RATE_FULL_RAD_S;
+
+	attitude_control_update(roll_target, pitch_target, yaw_rate_target,
+			imu, &roll, &pitch, &yaw);
+
+	ctl_output(0.0f, roll, pitch, yaw);
+}
+

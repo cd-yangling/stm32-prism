@@ -39,24 +39,49 @@
 
 #include "lib/btproto.h"
 
-#define	TUNE_K_TLM_MASK					0x01u
-#define	TUNE_K_TLM_EN					0x02u
-#define	TUNE_K_IMU_MAHONY_KP			0x03u
-#define	TUNE_K_IMU_MAHONY_KI			0x04u
-#define	TUNE_K_EST_RANGE_DELAY_S		0x05u
-#define	TUNE_K_EST_K1_Q					0x06u
-#define	TUNE_K_EST_K1_R					0x07u
-#define	TUNE_K_EST_K2_Q_VEL				0x08u
-#define	TUNE_K_EST_K2_Q_BIAS			0x09u
-#define	TUNE_K_EST_K2_R					0x0Au
-#define	TUNE_K_EST_K3_Q_VEL				0x0Bu
-#define	TUNE_K_EST_K3_R					0x0Cu
-#define	TUNE_K_EST_OFLOW_RESET			0x0Du
-#define	TUNE_K_IMU_PT2_BIQUAD_FILTER_EN	0x0Eu
+#define	TUNE_K_TLM_MASK						0x01u
+#define	TUNE_K_TLM_EN						0x02u
+#define	TUNE_K_IMU_MAHONY_KP				0x03u
+#define	TUNE_K_IMU_MAHONY_KI				0x04u
+#define	TUNE_K_EST_RANGE_DELAY_S			0x05u
+#define	TUNE_K_EST_K1_Q						0x06u
+#define	TUNE_K_EST_K1_R						0x07u
+#define	TUNE_K_EST_K2_Q_VEL					0x08u
+#define	TUNE_K_EST_K2_Q_BIAS				0x09u
+#define	TUNE_K_EST_K2_R						0x0Au
+#define	TUNE_K_EST_K3_Q_VEL					0x0Bu
+#define	TUNE_K_EST_K3_R						0x0Cu
+#define	TUNE_K_EST_OFLOW_RESET				0x0Du
+#define	TUNE_K_IMU_PT2_BIQUAD_FILTER_EN		0x0Eu
+#define	TUNE_K_CTL_ROLL_RATE_KP				0x10u
+#define	TUNE_K_CTL_ROLL_RATE_KI				0x11u
+#define	TUNE_K_CTL_ROLL_RATE_KD				0x12u
+#define	TUNE_K_CTL_ROLL_RATE_INT_LMT		0x13u
+#define	TUNE_K_CTL_ROLL_RATE_OUT_LMT		0x14u
+#define	TUNE_K_CTL_PITCH_RATE_KP			0x18u
+#define	TUNE_K_CTL_PITCH_RATE_KI			0x19u
+#define	TUNE_K_CTL_PITCH_RATE_KD			0x1Au
+#define	TUNE_K_CTL_PITCH_RATE_INT_LMT		0x1Bu
+#define	TUNE_K_CTL_PITCH_RATE_OUT_LMT		0x1Cu
+#define	TUNE_K_CTL_YAW_RATE_KP				0x20u
+#define	TUNE_K_CTL_YAW_RATE_KI				0x21u
+#define	TUNE_K_CTL_YAW_RATE_KD				0x22u
+#define	TUNE_K_CTL_YAW_RATE_INT_LMT			0x23u
+#define	TUNE_K_CTL_YAW_RATE_OUT_LMT			0x24u
+#define	TUNE_K_CTL_ROLL_ANGLES_KP			0x28u
+#define	TUNE_K_CTL_ROLL_ANGLES_KI			0x29u
+#define	TUNE_K_CTL_ROLL_ANGLES_KD			0x2Au
+#define	TUNE_K_CTL_ROLL_ANGLES_INT_LMT		0x2Bu
+#define	TUNE_K_CTL_ROLL_ANGLES_OUT_LMT		0x2Cu
+#define	TUNE_K_CTL_PITCH_ANGLES_KP			0x30u
+#define	TUNE_K_CTL_PITCH_ANGLES_KI			0x31u
+#define	TUNE_K_CTL_PITCH_ANGLES_KD			0x32u
+#define	TUNE_K_CTL_PITCH_ANGLES_INT_LMT		0x33u
+#define	TUNE_K_CTL_PITCH_ANGLES_OUT_LMT		0x34u
 
-#define	TUNE_K_MOTOR_TEST_EN			0xC0u
-#define	TUNE_K_MOTOR_TEST_SEL			0xC1u
-#define	TUNE_K_MOTOR_TEST_THR			0xC2u
+#define	TUNE_K_MOTOR_TEST_EN				0xC0u
+#define	TUNE_K_MOTOR_TEST_SEL				0xC1u
+#define	TUNE_K_MOTOR_TEST_THR				0xC2u
 
 /*
  * TUNE 帧 payload 布局(SET/SET_ACK/GET_ACK 共用 TLV 键值表, GET 空 payload):
@@ -66,7 +91,7 @@
  *  [0]          [1]          [2 .. 2+len-1]
  */
 
-#define	BTTUNE_PAYLOAD_MAX		96u
+#define	BTTUNE_PAYLOAD_MAX		384u
 #define	BTTUNE_OUT_MAX			(BTPROTO_OVERHEAD + BTTUNE_PAYLOAD_MAX)
 
 struct tune_key_def

@@ -37,10 +37,6 @@
 
 struct esc_desc;
 
-#define	MOTOR_ALLOC_MIN			150.0f
-#define	MOTOR_ALLOC_MAX			1800.0f
-#define	MOTOR_ALLOC_MARGIN_FULL	1800.0f
-
 void motor_alloc_apply(const struct esc_desc *e, float throttle, float roll,
 		float pitch, float yaw, float minimum, float maximum, float margin,
 		float motor[]);

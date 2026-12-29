@@ -35,9 +35,7 @@
 #ifndef	__APPS_WHEELTEC_F570_CONTROL_CONTROL_HEADER__
 #define	__APPS_WHEELTEC_F570_CONTROL_CONTROL_HEADER__
 
-struct imu_snapshot;
-
 void control_init(void);
-void control_perform(const struct imu_snapshot *snap);
+void control_perform(void);
 
 #endif	/*	__APPS_WHEELTEC_F570_CONTROL_CONTROL_HEADER__	*/

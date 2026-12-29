@@ -274,7 +274,7 @@ static void attitude_update(const struct imu_sample_dat *isd, float dt)
 	snap.dt_sec		= dt;
 	snap.sequence++;
 
-	control_perform(&snap);
+	control_perform();
 }
 
 void imu_init(const struct sensor *imu)
