@@ -34,6 +34,8 @@
 
 #include "control/control.h"
 #include "control/attitude_control.h"
+#include "control/altitude_control.h"
+#include "control/hover_thrust.h"
 #include "control/motor_alloc.h"
 #include "tasks/safety.h"
 #include "tasks/rc.h"
@@ -47,12 +49,13 @@
 
 #define	CTL_TILT_FULL_RAD				0.1745329f
 #define	CTL_YAW_RATE_FULL_RAD_S			1.0f
+#define	CTL_CLIMB_FULL_MPS				0.3f
 
-static void ctl_output(float throttle, float roll, float pitch, float yaw)
+static void ctl_output(float thrust, float roll, float pitch, float yaw)
 {
 	float	motor[MOTOR_COUNT];
 
-	motor_alloc_apply(board.esc, throttle, roll, pitch, yaw,
+	motor_alloc_apply(board.esc, thrust, roll, pitch, yaw,
 			MOTOR_ALLOC_MIN, MOTOR_ALLOC_MAX, MOTOR_ALLOC_MARGIN_FULL, motor);
 
 	(void)esc_write(board.esc,
@@ -63,38 +66,44 @@ static void ctl_output(float throttle, float roll, float pitch, float yaw)
 void control_init(void)
 {
 	attitude_control_reset();
+	altitude_control_reset();
+	hover_thrust_reset();
 }
 
 void control_perform(void)
 {
 	const struct safety_snapshot	*safety;
 	const struct rc_snapshot	*rc;
-	const struct imu_snapshot	*imu;
 	float			roll_target;
 	float			pitch_target;
 	float			yaw_rate_target;
+	float			climb_target;
 	float			roll;
 	float			pitch;
 	float			yaw;
+	float			thrust;
 
 	safety = safety_snapshot_peek();
 
 	if (!safety->armed)
 	{
 		attitude_control_reset();
+		altitude_control_reset();
 		return;
 	}
 
 	rc = rc_snapshot_peek();
-	imu = imu_snapshot_peek();
 
 	roll_target = rc->roll_cmd * CTL_TILT_FULL_RAD;
 	pitch_target = rc->pitch_cmd * CTL_TILT_FULL_RAD;
 	yaw_rate_target = rc->yaw_rate_cmd * CTL_YAW_RATE_FULL_RAD_S;
+	climb_target = rc->climb_rate_cmd * CTL_CLIMB_FULL_MPS;
 
-	attitude_control_update(roll_target, pitch_target, yaw_rate_target,
-			imu, &roll, &pitch, &yaw);
+	thrust = altitude_control_update(climb_target);
 
-	ctl_output(0.0f, roll, pitch, yaw);
+	attitude_control_update(roll_target, pitch_target,
+				yaw_rate_target, &roll, &pitch, &yaw);
+
+	ctl_output(thrust, roll, pitch, yaw);
 }
 

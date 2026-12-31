@@ -37,7 +37,7 @@
 
 struct esc_desc;
 
-void motor_alloc_apply(const struct esc_desc *e, float throttle, float roll,
+void motor_alloc_apply(const struct esc_desc *e, float thrust, float roll,
 		float pitch, float yaw, float minimum, float maximum, float margin,
 		float motor[]);
 

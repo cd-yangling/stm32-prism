@@ -41,8 +41,7 @@ struct imu_snapshot;
 
 void attitude_control_reset(void);
 void attitude_control_update(float roll_target_rad, float pitch_target_rad,
-		float yaw_rate_target_rad_s, const struct imu_snapshot *snap,
-		float *roll, float *pitch, float *yaw);
+		float yaw_rate_target_rad_s, float *roll, float *pitch, float *yaw);
 int ctl_roll_rate_kp_apply(uint8_t len, const uint8_t *val);
 int ctl_roll_rate_kp_query(uint8_t *buf, unsigned int cap);
 int ctl_roll_rate_out_lmt_apply(uint8_t len, const uint8_t *val);

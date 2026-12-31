@@ -91,7 +91,7 @@ static float motor_yaw(int id, const struct esc_desc *e, float yaw)
 	return -motor_cw(id, e) * yaw;
 }
 
-void motor_alloc_apply(const struct esc_desc *e, float throttle, float roll,
+void motor_alloc_apply(const struct esc_desc *e, float thrust, float roll,
 		float pitch, float yaw, float minimum, float maximum, float margin,
 		float motor[])
 {
@@ -103,10 +103,10 @@ void motor_alloc_apply(const struct esc_desc *e, float throttle, float roll,
 	float	rp_up;
 	float	rp_dn;
 
-	throttle = constrainf(throttle, minimum, maximum);
+	thrust = constrainf(thrust, minimum, maximum);
 
-	room_up = maximum - throttle;
-	room_dn = throttle - minimum;
+	room_up = maximum - thrust;
+	room_dn = thrust - minimum;
 	rp_up = fminf(room_up, margin);
 	rp_dn = fminf(room_dn, margin);
 
@@ -162,7 +162,7 @@ void motor_alloc_apply(const struct esc_desc *e, float throttle, float roll,
 
 	for (int i = 0; MOTOR_COUNT > i; i++)
 	{
-		motor[i] = constrainf(throttle + rp_scale * rp[i]
+		motor[i] = constrainf(thrust + rp_scale * rp[i]
 				+ yaw_scale * motor_yaw(i, e, yaw), minimum, maximum);
 	}
 }

@@ -44,6 +44,7 @@
 #include "tasks/buzzer.h"
 #include "tasks/motor_test.h"
 #include "control/attitude_control.h"
+#include "control/altitude_control.h"
 #include "lib/btproto.h"
 #include "lib/btull/bttune.h"
 #include "lib/gadget/util.h"
@@ -91,6 +92,16 @@ static const struct tune_key_def key_tab[] =
 	{ TUNE_K_CTL_PITCH_ANGLES_KD,		ctl_pitch_angles_kd_apply,		ctl_pitch_angles_kd_query },
 	{ TUNE_K_CTL_PITCH_ANGLES_INT_LMT,	ctl_pitch_angles_int_lmt_apply,	ctl_pitch_angles_int_lmt_query },
 	{ TUNE_K_CTL_PITCH_ANGLES_OUT_LMT,	ctl_pitch_angles_out_lmt_apply,	ctl_pitch_angles_out_lmt_query },
+	{ TUNE_K_CTL_ALTITUDE_KP,			ctl_altitude_kp_apply,			ctl_altitude_kp_query },
+	{ TUNE_K_CTL_ALTITUDE_KI,			ctl_altitude_ki_apply,			ctl_altitude_ki_query },
+	{ TUNE_K_CTL_ALTITUDE_KD,			ctl_altitude_kd_apply,			ctl_altitude_kd_query },
+	{ TUNE_K_CTL_ALTITUDE_INT_LMT,		ctl_altitude_int_lmt_apply,		ctl_altitude_int_lmt_query },
+	{ TUNE_K_CTL_ALTITUDE_OUT_LMT,		ctl_altitude_out_lmt_apply,		ctl_altitude_out_lmt_query },
+	{ TUNE_K_CTL_VZ_KP,					ctl_vz_kp_apply,				ctl_vz_kp_query },
+	{ TUNE_K_CTL_VZ_KI,					ctl_vz_ki_apply,				ctl_vz_ki_query },
+	{ TUNE_K_CTL_VZ_KD,					ctl_vz_kd_apply,				ctl_vz_kd_query },
+	{ TUNE_K_CTL_VZ_INT_LMT,			ctl_vz_int_lmt_apply,			ctl_vz_int_lmt_query },
+	{ TUNE_K_CTL_VZ_OUT_LMT,			ctl_vz_out_lmt_apply,			ctl_vz_out_lmt_query },
 #if defined(CONFIG_MOTOR_TEST)
 	{ TUNE_K_MOTOR_TEST_EN,				motor_test_en_apply,			motor_test_en_query },
 	{ TUNE_K_MOTOR_TEST_SEL,			motor_test_sel_apply,			motor_test_sel_query },

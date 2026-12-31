@@ -35,6 +35,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <errno.h>
+#include <math.h>
 
 #include "lib/btproto.h"
 #include "lib/btull/bttune.h"
@@ -88,7 +89,7 @@ int bttune_f32_decode(uint8_t len, const unsigned char *val, float lo, float hi,
 
 	memcpy(&v, val, sizeof(v));
 
-	if (!(v > lo) || !(v <= hi))
+	if (isnan(v) || v < lo || v > hi)
 	{
 		return -EINVAL;
 	}

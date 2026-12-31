@@ -92,23 +92,26 @@ void attitude_control_reset(void)
 }
 
 void attitude_control_update(float roll_target_rad, float pitch_target_rad,
-		float yaw_rate_target_rad_s, const struct imu_snapshot *snap,
-		float *roll, float *pitch, float *yaw)
+		float yaw_rate_target_rad_s, float *roll, float *pitch, float *yaw)
 {
+	const struct imu_snapshot *imu = imu_snapshot_peek();
 	float	roll_angles_out;
 	float	pitch_angles_out;
 
 	roll_angles_out = pid_update(&st_roll_angles, &cfg_roll_angles,
-			roll_target_rad, snap->roll_rad, snap->dt_sec, 0);
+			roll_target_rad, imu->roll_rad, imu->dt_sec, 0);
+
 	pitch_angles_out = pid_update(&st_pitch_angles, &cfg_pitch_angles,
-			pitch_target_rad, snap->pitch_rad, snap->dt_sec, 0);
+			pitch_target_rad, imu->pitch_rad, imu->dt_sec, 0);
 
 	*roll = pid_update(&st_roll_rate, &cfg_roll_rate,
-			roll_angles_out, snap->gx_rads, snap->dt_sec, 0);
+			roll_angles_out, imu->gx_rads, imu->dt_sec, 0);
+
 	*pitch = pid_update(&st_pitch_rate, &cfg_pitch_rate,
-			pitch_angles_out, snap->gy_rads, snap->dt_sec, 0);
+			pitch_angles_out, imu->gy_rads, imu->dt_sec, 0);
+
 	*yaw = pid_update(&st_yaw_rate, &cfg_yaw_rate,
-			yaw_rate_target_rad_s, snap->gz_rads, snap->dt_sec, 0);
+			yaw_rate_target_rad_s, imu->gz_rads, imu->dt_sec, 0);
 
 	(void)telemetry_feed_flt(TLM_CH_CTL_ROLL_RATE_OUT, *roll);
 	(void)telemetry_feed_flt(TLM_CH_CTL_PITCH_RATE_OUT, *pitch);
