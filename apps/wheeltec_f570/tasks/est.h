@@ -70,5 +70,7 @@ int est_k3_r_apply(uint8_t len, const uint8_t *val);
 int est_k3_r_query(uint8_t *buf, unsigned int cap);
 int est_oflow_reset_apply(uint8_t len, const uint8_t *val);
 int est_oflow_reset_query(uint8_t *buf, unsigned int cap);
+int est_oflow_min_alt_apply(uint8_t len, const uint8_t *val);
+int est_oflow_min_alt_query(uint8_t *buf, unsigned int cap);
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_EST_HEADER__	*/

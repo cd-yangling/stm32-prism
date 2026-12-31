@@ -53,6 +53,7 @@
 #define	TUNE_K_EST_K3_R						0x0Cu
 #define	TUNE_K_EST_OFLOW_RESET				0x0Du
 #define	TUNE_K_IMU_PT2_BIQUAD_FILTER_EN		0x0Eu
+#define	TUNE_K_EST_OFLOW_MIN_ALT			0x0Fu
 #define	TUNE_K_CTL_ROLL_RATE_KP				0x10u
 #define	TUNE_K_CTL_ROLL_RATE_KI				0x11u
 #define	TUNE_K_CTL_ROLL_RATE_KD				0x12u

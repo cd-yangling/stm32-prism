@@ -67,6 +67,7 @@ static const struct tune_key_def key_tab[] =
 	{ TUNE_K_EST_K3_R,					est_k3_r_apply,					est_k3_r_query },
 	{ TUNE_K_EST_OFLOW_RESET,			est_oflow_reset_apply,			est_oflow_reset_query },
 	{ TUNE_K_IMU_PT2_BIQUAD_FILTER_EN,	imu_pt2_biquad_filter_en_apply,	imu_pt2_biquad_filter_en_query },
+	{ TUNE_K_EST_OFLOW_MIN_ALT,			est_oflow_min_alt_apply,		est_oflow_min_alt_query },
 	{ TUNE_K_CTL_ROLL_RATE_KP,			ctl_roll_rate_kp_apply,			ctl_roll_rate_kp_query },
 	{ TUNE_K_CTL_ROLL_RATE_KI,			ctl_roll_rate_ki_apply,			ctl_roll_rate_ki_query },
 	{ TUNE_K_CTL_ROLL_RATE_KD,			ctl_roll_rate_kd_apply,			ctl_roll_rate_kd_query },

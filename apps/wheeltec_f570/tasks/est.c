@@ -34,7 +34,6 @@
 
 #include <stdint.h>
 #include <errno.h>
-#include "tick.h"
 #include "lib/app_math.h"
 #include "lib/kf/kalman_filter_1d.h"
 #include "lib/kf/kalman_filter_altitude.h"
@@ -59,6 +58,7 @@
 #define	EST_KF_POSITION_R		0.03f
 #define	EST_OFLOW_GATE_MPS		1.0f
 #define	EST_OFLOW_REJECT_N		2u
+#define	EST_OFLOW_MIN_ALT_M		0.08f
 
 struct est_kf_state
 {
@@ -102,6 +102,7 @@ static uint32_t laser_last_seq;
 static uint32_t oflow_last_seq;
 static float range_delay_s = EST_RANGE_DELAY_S;
 static uint8_t oflow_reset_cnt;
+static float oflow_min_alt_m = EST_OFLOW_MIN_ALT_M;
 
 static inline uint8_t est_ceiling_dist_locked(void)
 {
@@ -210,8 +211,8 @@ static void est_update_altitude(const struct laser_snapshot *ls)
 	}
 	else
 	{
-		float z_flt = kalman_filter_1d_update(&s_kf.k1, raw_m);
-		float z_obs = est_ceiling_dist_rel_startup(z_flt)
+		float	z_flt = kalman_filter_1d_update(&s_kf.k1, raw_m);
+		float	z_obs = est_ceiling_dist_rel_startup(z_flt)
 					+ s_kf.k2.vz * range_delay_s;
 
 		kalman_filter_altitude_update(&s_kf.k2, z_obs);
@@ -228,6 +229,11 @@ static void est_update_position(const struct oflow_snapshot *of, const struct im
 	float	vx_mps;
 	float	vy_mps;
 	float	innov_sq;
+
+	if (snap.z_m < oflow_min_alt_m)
+	{
+		return;
+	}
 
 	if (0u == s_gwin.cnt)
 	{
@@ -297,7 +303,7 @@ void est_poll(void)
 	snap.vy_mps = s_kf.k3.vy;
 	snap.px_m = s_kf.k3.px;
 	snap.py_m = s_kf.k3.py;
-	snap.oflow_ok = of->link_ok;
+	snap.oflow_ok = of->link_ok && (snap.z_m >= oflow_min_alt_m);
 
 	(void)telemetry_feed_flt(TLM_CH_EST_Z_M, snap.z_m);
 	(void)telemetry_feed_flt(TLM_CH_EST_VZ_MPS, snap.vz_mps);
@@ -485,4 +491,23 @@ int est_oflow_reset_query(uint8_t *buf, unsigned int cap)
 	buf[0] = oflow_reset_cnt;
 
 	return 1;
+}
+
+int est_oflow_min_alt_apply(uint8_t len, const uint8_t *val)
+{
+	float	v;
+
+	if (0 != bttune_f32_decode(len, val, 0.02f, 1.0f, &v))
+	{
+		return -EINVAL;
+	}
+
+	oflow_min_alt_m = v;
+
+	return 0;
+}
+
+int est_oflow_min_alt_query(uint8_t *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, oflow_min_alt_m);
 }

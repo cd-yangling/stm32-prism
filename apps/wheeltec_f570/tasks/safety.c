@@ -91,7 +91,8 @@ void safety_poll(void)
 			snap.armed = 0u;
 			fault |= SAFETY_FAULT_ATTITUDE;
 		}
-		else if (isnan(est->z_m) || isnan(est->vz_mps))
+		else if (isnan(est->z_m) || isnan(est->vz_mps)
+			|| isnan(est->px_m) || isnan(est->py_m))
 		{
 			snap.armed = 0u;
 			fault |= SAFETY_FAULT_EST;
