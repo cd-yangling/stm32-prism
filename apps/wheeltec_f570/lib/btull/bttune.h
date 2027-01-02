@@ -36,6 +36,7 @@
 #define	__APPS_WHEELTEC_F570_LIB_BTULL_BTTUNE_HEADER__
 
 #include <stdint.h>
+#include <stddef.h>
 
 #include "lib/btproto.h"
 
@@ -105,11 +106,57 @@
 #define	BTTUNE_PAYLOAD_MAX		384u
 #define	BTTUNE_OUT_MAX			(BTPROTO_OVERHEAD + BTTUNE_PAYLOAD_MAX)
 
-struct tune_key_def
+struct tune_f32_key
 {
-	uint8_t	key;
-	int (*apply)(uint8_t len, const unsigned char *val);
-	int (*query)(unsigned char *buf, unsigned int cap);
+	uint8_t		key;
+	float		*addr;
+	float		lo;
+	float		hi;
+};
+
+struct tune_u8_key
+{
+	uint8_t		key;
+	uint8_t		*addr;
+	uint8_t		lo;
+	uint8_t		hi;
+};
+
+struct tune_u16_key
+{
+	uint8_t		key;
+	uint16_t	*addr;
+	uint16_t	lo;
+	uint16_t	hi;
+};
+
+struct tune_u32_key
+{
+	uint8_t		key;
+	uint32_t	*addr;
+	uint32_t	lo;
+	uint32_t	hi;
+};
+
+struct tune_func_key
+{
+	uint8_t		key;
+	int			(*apply)(uint8_t len, const unsigned char *val);
+	int			(*query)(unsigned char *buf, unsigned int cap);
+};
+
+struct tune_tab
+{
+	const struct tune_f32_key	*f32_key;
+	unsigned int				f32_num;
+	const struct tune_u8_key	*u8_key;
+	unsigned int				u8_num;
+	const struct tune_u16_key	*u16_key;
+	unsigned int				u16_num;
+	const struct tune_u32_key	*u32_key;
+	unsigned int				u32_num;
+	const struct tune_func_key	*func_key;
+	unsigned int				func_num;
 };
 
 enum bttune_kind
@@ -120,10 +167,17 @@ enum bttune_kind
 };
 
 enum bttune_kind bttune_kind(const struct btproto_rec *r);
-int bttune_set_apply(const struct btproto_rec *r, const struct tune_key_def *tab, unsigned int n);
-int bttune_set_ack_build(unsigned char *out, const struct tune_key_def *tab, unsigned int n);
-int bttune_get_ack_build(unsigned char *out, const struct tune_key_def *tab, unsigned int n);
+int bttune_set_apply(const struct btproto_rec *r, const struct tune_tab *const *tabs, unsigned int n);
+int bttune_set_ack_build(unsigned char *out, const struct tune_tab *const *tabs, unsigned int n);
+int bttune_get_ack_build(unsigned char *out, const struct tune_tab *const *tabs, unsigned int n);
 int bttune_f32_decode(uint8_t len, const unsigned char *val, float lo, float hi, float *out);
 int bttune_f32_encode(unsigned char *buf, unsigned int cap, float v);
+
+#define	TUNE_F32_KEY_DATA(_lo, _hi, _key, _addr)	{ .key = (_key), .addr = &(_addr), .lo = (_lo), .hi = (_hi) }
+#define	TUNE_F32_KEY_FAKE(_lo, _hi, _key)			{ .key = (_key), .addr = NULL, .lo = (_lo), .hi = (_hi) }
+#define	TUNE_U8_KEY_DATA(_lo, _hi, _key, _addr)	{ .key = (_key), .addr = &(_addr), .lo = (_lo), .hi = (_hi) }
+#define	TUNE_U16_KEY_DATA(_lo, _hi, _key, _addr)	{ .key = (_key), .addr = &(_addr), .lo = (_lo), .hi = (_hi) }
+#define	TUNE_U32_KEY_DATA(_lo, _hi, _key, _addr)	{ .key = (_key), .addr = &(_addr), .lo = (_lo), .hi = (_hi) }
+#define	TUNE_FUNC_KEY_DATA(_key, _apply, _query)	{ .key = (_key), .apply = (_apply), .query = (_query) }
 
 #endif	/*	__APPS_WHEELTEC_F570_LIB_BTULL_BTTUNE_HEADER__	*/

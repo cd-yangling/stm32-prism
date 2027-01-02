@@ -42,8 +42,8 @@
 
 struct set_ctx
 {
-	const struct tune_key_def	*tab;
-	unsigned int				tab_n;
+	const struct tune_tab *const	*tabs;
+	unsigned int					tabs_n;
 };
 
 typedef void (*bttune_cb)(uint8_t key, uint8_t len, const unsigned char *val, void *ctx);
@@ -111,6 +111,172 @@ int bttune_f32_encode(unsigned char *buf, unsigned int cap, float v)
 	return (int)sizeof(v);
 }
 
+static int f32_apply(const struct tune_f32_key *k, uint8_t len, const unsigned char *val)
+{
+	float	v;
+
+	if (NULL == k->addr)
+	{
+		return bttune_f32_decode(len, val, k->lo, k->hi, &v);
+	}
+
+	if (0 != bttune_f32_decode(len, val, k->lo, k->hi, &v))
+	{
+		return -EINVAL;
+	}
+
+	*k->addr = v;
+
+	return 0;
+}
+
+static int f32_query(const struct tune_f32_key *k, unsigned char *buf, unsigned int cap)
+{
+	return bttune_f32_encode(buf, cap, (NULL != k->addr) ? *k->addr : 0.0f);
+}
+
+static int u8_apply(const struct tune_u8_key *k, uint8_t len, const unsigned char *val)
+{
+	if (1u != len || k->lo > val[0] || k->hi < val[0])
+	{
+		return -EINVAL;
+	}
+
+	*k->addr = val[0];
+
+	return 0;
+}
+
+static int u8_query(const struct tune_u8_key *k, unsigned char *buf, unsigned int cap)
+{
+	if (1u > cap)
+	{
+		return -EINVAL;
+	}
+
+	buf[0] = *k->addr;
+
+	return 1;
+}
+
+static int u16_apply(const struct tune_u16_key *k, uint8_t len, const unsigned char *val)
+{
+	uint16_t	v;
+
+	if (2u != len)
+	{
+		return -EINVAL;
+	}
+
+	v = (uint16_t)(val[0] | ((uint16_t)val[1] << 8));
+
+	if (k->lo > v || k->hi < v)
+	{
+		return -EINVAL;
+	}
+
+	*k->addr = v;
+
+	return 0;
+}
+
+static int u16_query(const struct tune_u16_key *k, unsigned char *buf, unsigned int cap)
+{
+	if (2u > cap)
+	{
+		return -EINVAL;
+	}
+
+	buf[0] = (unsigned char)*k->addr;
+	buf[1] = (unsigned char)(*k->addr >> 8);
+
+	return 2;
+}
+
+static int u32_apply(const struct tune_u32_key *k, uint8_t len, const unsigned char *val)
+{
+	uint32_t	v;
+
+	if (4u != len)
+	{
+		return -EINVAL;
+	}
+
+	v = (uint32_t)val[0] | ((uint32_t)val[1] << 8) | ((uint32_t)val[2] << 16)
+		| ((uint32_t)val[3] << 24);
+
+	if (k->lo > v || k->hi < v)
+	{
+		return -EINVAL;
+	}
+
+	*k->addr = v;
+
+	return 0;
+}
+
+static int u32_query(const struct tune_u32_key *k, unsigned char *buf, unsigned int cap)
+{
+	if (4u > cap)
+	{
+		return -EINVAL;
+	}
+
+	buf[0] = (unsigned char)*k->addr;
+	buf[1] = (unsigned char)(*k->addr >> 8);
+	buf[2] = (unsigned char)(*k->addr >> 16);
+	buf[3] = (unsigned char)(*k->addr >> 24);
+
+	return 4;
+}
+
+static int tab_apply(const struct tune_tab *t, uint8_t key, uint8_t len, const unsigned char *val)
+{
+	unsigned int	i;
+
+	for (i = 0u; t->func_num > i; i++)
+	{
+		if (t->func_key[i].key == key)
+		{
+			return t->func_key[i].apply(len, val);
+		}
+	}
+
+	for (i = 0u; t->f32_num > i; i++)
+	{
+		if (t->f32_key[i].key == key)
+		{
+			return f32_apply(&t->f32_key[i], len, val);
+		}
+	}
+
+	for (i = 0u; t->u8_num > i; i++)
+	{
+		if (t->u8_key[i].key == key)
+		{
+			return u8_apply(&t->u8_key[i], len, val);
+		}
+	}
+
+	for (i = 0u; t->u16_num > i; i++)
+	{
+		if (t->u16_key[i].key == key)
+		{
+			return u16_apply(&t->u16_key[i], len, val);
+		}
+	}
+
+	for (i = 0u; t->u32_num > i; i++)
+	{
+		if (t->u32_key[i].key == key)
+		{
+			return u32_apply(&t->u32_key[i], len, val);
+		}
+	}
+
+	return -ENOENT;
+}
+
 enum bttune_kind bttune_kind(const struct btproto_rec *r)
 {
 	switch (r->type)
@@ -131,19 +297,18 @@ static void set_apply_cb(uint8_t key, uint8_t len, const unsigned char *val, voi
 	struct set_ctx	*sc = ctx;
 	unsigned int	i;
 
-	for (i = 0u; sc->tab_n > i; i++)
+	for (i = 0u; sc->tabs_n > i; i++)
 	{
-		if (sc->tab[i].key == key)
+		if (0 == tab_apply(sc->tabs[i], key, len, val))
 		{
-			(void)sc->tab[i].apply(len, val);
 			return;
 		}
 	}
 }
 
-int bttune_set_apply(const struct btproto_rec *r, const struct tune_key_def *tab, unsigned int n)
+int bttune_set_apply(const struct btproto_rec *r, const struct tune_tab *const *tabs, unsigned int n)
 {
-	struct set_ctx	sc = { tab, n };
+	struct set_ctx	sc = { tabs, n };
 
 	if (BTTUNE_KIND_SET != bttune_kind(r))
 	{
@@ -153,7 +318,30 @@ int bttune_set_apply(const struct btproto_rec *r, const struct tune_key_def *tab
 	return bttune_walk(r, set_apply_cb, &sc);
 }
 
-static int ack_build(unsigned char *out, unsigned char type, const struct tune_key_def *tab, unsigned int n)
+static int ack_put(unsigned char *body, unsigned int *pos, uint8_t key, int len)
+{
+	unsigned int	cap;
+
+	if (BTTUNE_PAYLOAD_MAX < *pos + 2u)
+	{
+		return -EINVAL;
+	}
+
+	cap = BTTUNE_PAYLOAD_MAX - *pos - 2u;
+
+	if ((0 > len) || (cap < (unsigned int)len))
+	{
+		return -EINVAL;
+	}
+
+	body[*pos] = key;
+	body[*pos + 1u] = (unsigned char)len;
+	*pos += 2u + (unsigned int)len;
+
+	return 0;
+}
+
+static int ack_build(unsigned char *out, unsigned char type, const struct tune_tab *const *tabs, unsigned int n)
 {
 	unsigned char	body[BTTUNE_PAYLOAD_MAX];
 	unsigned int	pos = 0u;
@@ -161,36 +349,104 @@ static int ack_build(unsigned char *out, unsigned char type, const struct tune_k
 
 	for (i = 0u; n > i; i++)
 	{
-		unsigned int	cap;
-		int				len;
+		const struct tune_tab	*t = tabs[i];
+		unsigned int			j;
 
-		if (BTTUNE_PAYLOAD_MAX < pos + 2u)
+		for (j = 0u; t->func_num > j; j++)
 		{
-			return -EINVAL;
+			int	len;
+
+			if (BTTUNE_PAYLOAD_MAX < pos + 2u)
+			{
+				return -EINVAL;
+			}
+
+			len = t->func_key[j].query(body + pos + 2u, BTTUNE_PAYLOAD_MAX - pos - 2u);
+
+			if (0 != ack_put(body, &pos, t->func_key[j].key, len))
+			{
+				return -EINVAL;
+			}
 		}
 
-		cap = BTTUNE_PAYLOAD_MAX - pos - 2u;
-		len = tab[i].query(body + pos + 2u, cap);
-
-		if ((0 > len) || (cap < (unsigned int)len))
+		for (j = 0u; t->f32_num > j; j++)
 		{
-			return -EINVAL;
+			int	len;
+
+			if (BTTUNE_PAYLOAD_MAX < pos + 2u)
+			{
+				return -EINVAL;
+			}
+
+			len = f32_query(&t->f32_key[j], body + pos + 2u, BTTUNE_PAYLOAD_MAX - pos - 2u);
+
+			if (0 != ack_put(body, &pos, t->f32_key[j].key, len))
+			{
+				return -EINVAL;
+			}
 		}
 
-		body[pos] = tab[i].key;
-		body[pos + 1u] = (unsigned char)len;
-		pos += 2u + (unsigned int)len;
+		for (j = 0u; t->u8_num > j; j++)
+		{
+			int	len;
+
+			if (BTTUNE_PAYLOAD_MAX < pos + 2u)
+			{
+				return -EINVAL;
+			}
+
+			len = u8_query(&t->u8_key[j], body + pos + 2u, BTTUNE_PAYLOAD_MAX - pos - 2u);
+
+			if (0 != ack_put(body, &pos, t->u8_key[j].key, len))
+			{
+				return -EINVAL;
+			}
+		}
+
+		for (j = 0u; t->u16_num > j; j++)
+		{
+			int	len;
+
+			if (BTTUNE_PAYLOAD_MAX < pos + 2u)
+			{
+				return -EINVAL;
+			}
+
+			len = u16_query(&t->u16_key[j], body + pos + 2u, BTTUNE_PAYLOAD_MAX - pos - 2u);
+
+			if (0 != ack_put(body, &pos, t->u16_key[j].key, len))
+			{
+				return -EINVAL;
+			}
+		}
+
+		for (j = 0u; t->u32_num > j; j++)
+		{
+			int	len;
+
+			if (BTTUNE_PAYLOAD_MAX < pos + 2u)
+			{
+				return -EINVAL;
+			}
+
+			len = u32_query(&t->u32_key[j], body + pos + 2u, BTTUNE_PAYLOAD_MAX - pos - 2u);
+
+			if (0 != ack_put(body, &pos, t->u32_key[j].key, len))
+			{
+				return -EINVAL;
+			}
+		}
 	}
 
 	return btproto_build(out, type, body, (unsigned short)pos);
 }
 
-int bttune_set_ack_build(unsigned char *out, const struct tune_key_def *tab, unsigned int n)
+int bttune_set_ack_build(unsigned char *out, const struct tune_tab *const *tabs, unsigned int n)
 {
-	return ack_build(out, BTPROTO_TUNE_SET_ACK, tab, n);
+	return ack_build(out, BTPROTO_TUNE_SET_ACK, tabs, n);
 }
 
-int bttune_get_ack_build(unsigned char *out, const struct tune_key_def *tab, unsigned int n)
+int bttune_get_ack_build(unsigned char *out, const struct tune_tab *const *tabs, unsigned int n)
 {
-	return ack_build(out, BTPROTO_TUNE_GET_ACK, tab, n);
+	return ack_build(out, BTPROTO_TUNE_GET_ACK, tabs, n);
 }

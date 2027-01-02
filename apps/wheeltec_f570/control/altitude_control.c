@@ -42,6 +42,7 @@
 #include "lib/pid.h"
 #include "lib/app_math.h"
 #include "lib/btull/bttune.h"
+#include "lib/gadget/util.h"
 
 #define	ALT_TARGET_MAX_M				1.5f
 #define	ALT_DT_MAX_S					0.05f
@@ -101,164 +102,21 @@ float altitude_control_update(float climb_target_mps)
 	return thrust;
 }
 
-int ctl_altitude_kp_apply(uint8_t len, const uint8_t *val)
+static const struct tune_f32_key tune_f32_keys[] =
 {
-	float	v;
+	TUNE_F32_KEY_DATA(0.0f, 1.0e4f, TUNE_K_CTL_ALTITUDE_KP, cfg_altitude.kp),
+	TUNE_F32_KEY_FAKE(0.0f, 1.0e4f, TUNE_K_CTL_ALTITUDE_KI),
+	TUNE_F32_KEY_FAKE(0.0f, 1.0e4f, TUNE_K_CTL_ALTITUDE_KD),
+	TUNE_F32_KEY_FAKE(0.0f, 1.0e4f, TUNE_K_CTL_ALTITUDE_INT_LMT),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e4f, TUNE_K_CTL_ALTITUDE_OUT_LMT, cfg_altitude.output_limit),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e4f, TUNE_K_CTL_VZ_KP, cfg_vz.kp),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e4f, TUNE_K_CTL_VZ_KI, cfg_vz.ki),
+	TUNE_F32_KEY_FAKE(0.0f, 1.0e4f, TUNE_K_CTL_VZ_KD),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e4f, TUNE_K_CTL_VZ_INT_LMT, cfg_vz.integral_limit),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e4f, TUNE_K_CTL_VZ_OUT_LMT, cfg_vz.output_limit),
+};
 
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v))
-	{
-		return -EINVAL;
-	}
-
-	cfg_altitude.kp = v;
-
-	return 0;
-}
-
-int ctl_altitude_kp_query(uint8_t *buf, unsigned int cap)
+const struct tune_tab altitude_tune_tab =
 {
-	return bttune_f32_encode(buf, cap, cfg_altitude.kp);
-}
-
-int ctl_altitude_ki_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	return bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v);
-}
-
-int ctl_altitude_ki_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, 0.0f);
-}
-
-int ctl_altitude_kd_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	return bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v);
-}
-
-int ctl_altitude_kd_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, 0.0f);
-}
-
-int ctl_altitude_int_lmt_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	return bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v);
-}
-
-int ctl_altitude_int_lmt_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, 0.0f);
-}
-
-int ctl_altitude_out_lmt_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v))
-	{
-		return -EINVAL;
-	}
-
-	cfg_altitude.output_limit = v;
-
-	return 0;
-}
-
-int ctl_altitude_out_lmt_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, cfg_altitude.output_limit);
-}
-
-int ctl_vz_kp_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v))
-	{
-		return -EINVAL;
-	}
-
-	cfg_vz.kp = v;
-
-	return 0;
-}
-
-int ctl_vz_kp_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, cfg_vz.kp);
-}
-
-int ctl_vz_ki_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v))
-	{
-		return -EINVAL;
-	}
-
-	cfg_vz.ki = v;
-
-	return 0;
-}
-
-int ctl_vz_ki_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, cfg_vz.ki);
-}
-
-int ctl_vz_kd_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	return bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v);
-}
-
-int ctl_vz_kd_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, 0.0f);
-}
-
-int ctl_vz_int_lmt_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v))
-	{
-		return -EINVAL;
-	}
-
-	cfg_vz.integral_limit = v;
-
-	return 0;
-}
-
-int ctl_vz_int_lmt_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, cfg_vz.integral_limit);
-}
-
-int ctl_vz_out_lmt_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e4f, &v))
-	{
-		return -EINVAL;
-	}
-
-	cfg_vz.output_limit = v;
-
-	return 0;
-}
-
-int ctl_vz_out_lmt_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, cfg_vz.output_limit);
-}
+	.f32_key = tune_f32_keys, .f32_num = ARRAY_SIZE(tune_f32_keys),
+};

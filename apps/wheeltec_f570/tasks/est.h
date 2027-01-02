@@ -52,25 +52,8 @@ struct est_snapshot
 void est_init(void);
 void est_poll(void);
 const struct est_snapshot *est_snapshot_peek(void);
-int est_range_delay_apply(uint8_t len, const uint8_t *val);
-int est_range_delay_query(uint8_t *buf, unsigned int cap);
-int est_k1_q_apply(uint8_t len, const uint8_t *val);
-int est_k1_q_query(uint8_t *buf, unsigned int cap);
-int est_k1_r_apply(uint8_t len, const uint8_t *val);
-int est_k1_r_query(uint8_t *buf, unsigned int cap);
-int est_k2_q_vel_apply(uint8_t len, const uint8_t *val);
-int est_k2_q_vel_query(uint8_t *buf, unsigned int cap);
-int est_k2_q_bias_apply(uint8_t len, const uint8_t *val);
-int est_k2_q_bias_query(uint8_t *buf, unsigned int cap);
-int est_k2_r_apply(uint8_t len, const uint8_t *val);
-int est_k2_r_query(uint8_t *buf, unsigned int cap);
-int est_k3_q_vel_apply(uint8_t len, const uint8_t *val);
-int est_k3_q_vel_query(uint8_t *buf, unsigned int cap);
-int est_k3_r_apply(uint8_t len, const uint8_t *val);
-int est_k3_r_query(uint8_t *buf, unsigned int cap);
-int est_oflow_reset_apply(uint8_t len, const uint8_t *val);
-int est_oflow_reset_query(uint8_t *buf, unsigned int cap);
-int est_oflow_min_alt_apply(uint8_t len, const uint8_t *val);
-int est_oflow_min_alt_query(uint8_t *buf, unsigned int cap);
+
+struct tune_tab;
+extern const struct tune_tab	est_tune_tab;
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_EST_HEADER__	*/

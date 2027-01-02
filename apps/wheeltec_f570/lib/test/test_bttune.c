@@ -118,21 +118,25 @@ static int cap_query(unsigned char *buf, unsigned int cap)
 	return 8;
 }
 
-static const struct tune_key_def cap_tab[] =
+static const struct tune_func_key cap_keys[] =
 {
-	{ 0x22u, cap_apply, cap_query },
+	TUNE_FUNC_KEY_DATA(0x22u, cap_apply, cap_query),
 };
 
-static int q8_cap(unsigned char *buf, unsigned int cap)
+static const struct tune_tab cap_tab = { .func_key = cap_keys, .func_num = 1u };
+
+static const struct tune_tab *const cap_tabs[] = { &cap_tab };
+
+static int q_big(unsigned char *buf, unsigned int cap)
 {
-	if (8u > cap)
+	if ((BTTUNE_PAYLOAD_MAX - 2u) > cap)
 	{
 		return -EINVAL;
 	}
 
-	memcpy(buf, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
+	memset(buf, 0x5Au, BTTUNE_PAYLOAD_MAX - 2u);
 
-	return 8;
+	return BTTUNE_PAYLOAD_MAX - 2u;
 }
 
 static int qneg(unsigned char *buf, unsigned int cap)
@@ -149,7 +153,7 @@ static int qlie(unsigned char *buf, unsigned int cap)
 
 	memcpy(buf, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
 
-	return 8 + 1;
+	return BTTUNE_PAYLOAD_MAX;
 }
 
 int main(void)
@@ -162,7 +166,7 @@ int main(void)
 
 	btproto_init(&p);
 
-	len = bttune_set_ack_build(raw, cap_tab, 1u);
+	len = bttune_set_ack_build(raw, cap_tabs, 1u);
 	assert(0 < len);
 	btproto_feed(&p, raw, (unsigned short)len);
 	assert(NULL != btproto_peek(&p));
@@ -181,7 +185,7 @@ int main(void)
 
 	btproto_init(&p);
 
-	len = bttune_get_ack_build(raw, cap_tab, 1u);
+	len = bttune_get_ack_build(raw, cap_tabs, 1u);
 	assert(0 < len);
 	btproto_feed(&p, raw, (unsigned short)len);
 	assert(NULL != btproto_peek(&p));
@@ -212,7 +216,7 @@ int main(void)
 		btproto_feed(&p, raw, (unsigned short)len);
 
 		app_n = 0u;
-		assert(0 == bttune_set_apply(btproto_peek(&p), cap_tab, 1u));
+		assert(0 == bttune_set_apply(btproto_peek(&p), cap_tabs, 1u));
 		assert(2u == app_n);
 		assert(2u == app_len);
 		assert(0xdcu == app_val[0] && 0u == app_val[1]);
@@ -227,14 +231,14 @@ int main(void)
 		len = btproto_build(raw, BTPROTO_TUNE_SET, bad1, 4u);
 		btproto_feed(&p, raw, (unsigned short)len);
 		app_n = 0u;
-		assert(0 != bttune_set_apply(btproto_peek(&p), cap_tab, 1u));
+		assert(0 != bttune_set_apply(btproto_peek(&p), cap_tabs, 1u));
 		assert(0u == app_n);
 		btproto_advance(&p);
 
 		len = btproto_build(raw, BTPROTO_TUNE_SET, bad2, 1u);
 		btproto_feed(&p, raw, (unsigned short)len);
 		app_n = 0u;
-		assert(0 != bttune_set_apply(btproto_peek(&p), cap_tab, 1u));
+		assert(0 != bttune_set_apply(btproto_peek(&p), cap_tabs, 1u));
 		assert(0u == app_n);
 		btproto_advance(&p);
 	}
@@ -242,32 +246,41 @@ int main(void)
 	btproto_init(&p);
 
 	{
-		const struct tune_key_def big_tab[2] =
+		const struct tune_func_key big_keys[2] =
 		{
-			{ 0x22u, NULL, q8_cap },
-			{ 0x02u, NULL, q8_cap },
+			TUNE_FUNC_KEY_DATA(0x22u, NULL, q_big),
+			TUNE_FUNC_KEY_DATA(0x02u, NULL, q_big),
 		};
 
-		assert(0 > bttune_set_ack_build(raw, big_tab, 2u));
-		assert(0 > bttune_get_ack_build(raw, big_tab, 2u));
+		const struct tune_tab big_tab = { .func_key = big_keys, .func_num = 2u };
+		const struct tune_tab *const big_tabs[] = { &big_tab };
+
+		assert(0 > bttune_set_ack_build(raw, big_tabs, 1u));
+		assert(0 > bttune_get_ack_build(raw, big_tabs, 1u));
 	}
 
 	{
-		const struct tune_key_def neg_tab[1] =
+		const struct tune_func_key neg_keys[1] =
 		{
-			{ 0x22u, NULL, qneg },
+			TUNE_FUNC_KEY_DATA(0x22u, NULL, qneg),
 		};
 
-		assert(0 > bttune_set_ack_build(raw, neg_tab, 1u));
+		const struct tune_tab neg_tab = { .func_key = neg_keys, .func_num = 1u };
+		const struct tune_tab *const neg_tabs[] = { &neg_tab };
+
+		assert(0 > bttune_set_ack_build(raw, neg_tabs, 1u));
 	}
 
 	{
-		const struct tune_key_def lie_tab[1] =
+		const struct tune_func_key lie_keys[1] =
 		{
-			{ 0x22u, NULL, qlie },
+			TUNE_FUNC_KEY_DATA(0x22u, NULL, qlie),
 		};
 
-		assert(0 > bttune_set_ack_build(raw, lie_tab, 1u));
+		const struct tune_tab lie_tab = { .func_key = lie_keys, .func_num = 1u };
+		const struct tune_tab *const lie_tabs[] = { &lie_tab };
+
+		assert(0 > bttune_set_ack_build(raw, lie_tabs, 1u));
 	}
 
 	btproto_init(&p);
@@ -276,7 +289,7 @@ int main(void)
 	btproto_feed(&p, raw, (unsigned short)len);
 	assert(BTTUNE_KIND_SET == bttune_kind(btproto_peek(&p)));
 	app_n = 0u;
-	assert(0 == bttune_set_apply(btproto_peek(&p), cap_tab, 1u));
+	assert(0 == bttune_set_apply(btproto_peek(&p), cap_tabs, 1u));
 	assert(0u == app_n);
 	btproto_advance(&p);
 
@@ -285,14 +298,14 @@ int main(void)
 	len = btproto_build(raw, BTPROTO_TUNE_GET, pl, 0u);
 	btproto_feed(&p, raw, (unsigned short)len);
 	assert(BTTUNE_KIND_GET == bttune_kind(btproto_peek(&p)));
-	assert(0 != bttune_set_apply(btproto_peek(&p), cap_tab, 1u));
+	assert(0 != bttune_set_apply(btproto_peek(&p), cap_tabs, 1u));
 
 	btproto_init(&p);
 
 	len = btproto_build(raw, BTPROTO_LOG, pl, 0u);
 	btproto_feed(&p, raw, (unsigned short)len);
 	assert(BTTUNE_KIND_OTHER == bttune_kind(btproto_peek(&p)));
-	assert(0 != bttune_set_apply(btproto_peek(&p), cap_tab, 1u));
+	assert(0 != bttune_set_apply(btproto_peek(&p), cap_tabs, 1u));
 
 	return 0;
 }

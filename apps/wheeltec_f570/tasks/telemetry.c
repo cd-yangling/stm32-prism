@@ -45,6 +45,7 @@
 #include "tasks/rc.h"
 #include "tasks/safety.h"
 #include "lib/btull/bttlm.h"
+#include "lib/btull/bttune.h"
 #include "lib/gadget/util.h"
 #include <errno.h>
 
@@ -212,7 +213,7 @@ static uint8_t tlm_fields_build(uint8_t *buf)
 	return pos;
 }
 
-int telemetry_mask_apply(uint8_t len, const uint8_t *val)
+static int telemetry_mask_apply(uint8_t len, const uint8_t *val)
 {
 	if (8u != len)
 	{
@@ -225,7 +226,7 @@ int telemetry_mask_apply(uint8_t len, const uint8_t *val)
 	return 0;
 }
 
-int telemetry_mask_query(uint8_t *buf, unsigned int cap)
+static int telemetry_mask_query(uint8_t *buf, unsigned int cap)
 {
 	if (8u > cap)
 	{
@@ -236,30 +237,6 @@ int telemetry_mask_query(uint8_t *buf, unsigned int cap)
 	put_le32(buf + 4, (uint32_t)(mask >> 32));
 
 	return 8;
-}
-
-int telemetry_en_apply(uint8_t len, const uint8_t *val)
-{
-	if (1u != len || 1u < val[0])
-	{
-		return -EINVAL;
-	}
-
-	tlm_en = val[0];
-
-	return 0;
-}
-
-int telemetry_en_query(uint8_t *buf, unsigned int cap)
-{
-	if (1u > cap)
-	{
-		return -EINVAL;
-	}
-
-	buf[0] = tlm_en;
-
-	return 1;
 }
 
 void telemetry_init(void)
@@ -346,3 +323,19 @@ void telemetry_push(struct tty *bt)
 	seq++;
 	deadline_cyc = tick_get_cyc() + interval_cyc;
 }
+
+static const struct tune_func_key tune_func_keys[] =
+{
+	TUNE_FUNC_KEY_DATA(TUNE_K_TLM_MASK, telemetry_mask_apply, telemetry_mask_query),
+};
+
+static const struct tune_u8_key tune_u8_keys[] =
+{
+	TUNE_U8_KEY_DATA(0u, 1u, TUNE_K_TLM_EN, tlm_en),
+};
+
+const struct tune_tab telemetry_tune_tab =
+{
+	.u8_key = tune_u8_keys, .u8_num = ARRAY_SIZE(tune_u8_keys),
+	.func_key = tune_func_keys, .func_num = ARRAY_SIZE(tune_func_keys),
+};

@@ -81,9 +81,8 @@ void telemetry_init(void);
 int telemetry_feed_int(uint8_t ch, int32_t val);
 int telemetry_feed_flt(uint8_t ch, float val);
 void telemetry_push(struct tty *bt);
-int telemetry_mask_apply(uint8_t len, const uint8_t *val);
-int telemetry_mask_query(uint8_t *buf, unsigned int cap);
-int telemetry_en_apply(uint8_t len, const uint8_t *val);
-int telemetry_en_query(uint8_t *buf, unsigned int cap);
+
+struct tune_tab;
+extern const struct tune_tab	telemetry_tune_tab;
 
 #endif	/*	__APPS_WHEELTEC_F570_TASKS_TELEMETRY_HEADER__	*/

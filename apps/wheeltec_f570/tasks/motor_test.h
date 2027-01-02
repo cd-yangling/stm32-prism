@@ -43,12 +43,9 @@ struct esc_desc;
 
 void motor_test_init(void);
 void motor_test_poll(const struct esc_desc *e);
-int motor_test_en_apply(uint8_t len, const uint8_t *val);
-int motor_test_en_query(uint8_t *buf, unsigned int cap);
-int motor_test_sel_apply(uint8_t len, const uint8_t *val);
-int motor_test_sel_query(uint8_t *buf, unsigned int cap);
-int motor_test_thr_apply(uint8_t len, const uint8_t *val);
-int motor_test_thr_query(uint8_t *buf, unsigned int cap);
+
+struct tune_tab;
+extern const struct tune_tab	motor_test_tune_tab;
 
 #endif	/*	CONFIG_MOTOR_TEST	*/
 

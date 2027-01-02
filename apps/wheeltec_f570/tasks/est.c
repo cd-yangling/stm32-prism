@@ -39,6 +39,7 @@
 #include "lib/kf/kalman_filter_altitude.h"
 #include "lib/kf/kalman_filter_position.h"
 #include "lib/btull/bttune.h"
+#include "lib/gadget/util.h"
 #include "tasks/imu.h"
 #include "tasks/laser.h"
 #include "tasks/oflow.h"
@@ -319,159 +320,7 @@ const struct est_snapshot *est_snapshot_peek(void)
 	return &snap;
 }
 
-int est_range_delay_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, -1.0f, 0.1f, &v))
-	{
-		return -EINVAL;
-	}
-
-	range_delay_s = v;
-
-	return 0;
-}
-
-int est_range_delay_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, range_delay_s);
-}
-
-int est_k1_q_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k1.q = v;
-
-	return 0;
-}
-
-int est_k1_q_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k1.q);
-}
-
-int est_k1_r_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k1.r = v;
-
-	return 0;
-}
-
-int est_k1_r_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k1.r);
-}
-
-int est_k2_q_vel_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k2.q_vel = v;
-
-	return 0;
-}
-
-int est_k2_q_vel_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k2.q_vel);
-}
-
-int est_k2_q_bias_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k2.q_bias = v;
-
-	return 0;
-}
-
-int est_k2_q_bias_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k2.q_bias);
-}
-
-int est_k2_r_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k2.r_laser = v;
-
-	return 0;
-}
-
-int est_k2_r_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k2.r_laser);
-}
-
-int est_k3_q_vel_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k3.q_vel = v;
-
-	return 0;
-}
-
-int est_k3_q_vel_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k3.q_vel);
-}
-
-int est_k3_r_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	s_kf.k3.r_oflow = v;
-
-	return 0;
-}
-
-int est_k3_r_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, s_kf.k3.r_oflow);
-}
-
-int est_oflow_reset_apply(uint8_t len, const uint8_t *val)
+static int est_oflow_reset_apply(uint8_t len, const uint8_t *val)
 {
 	(void)len;
 	(void)val;
@@ -481,7 +330,7 @@ int est_oflow_reset_apply(uint8_t len, const uint8_t *val)
 	return 0;
 }
 
-int est_oflow_reset_query(uint8_t *buf, unsigned int cap)
+static int est_oflow_reset_query(uint8_t *buf, unsigned int cap)
 {
 	if (1u > cap)
 	{
@@ -493,21 +342,26 @@ int est_oflow_reset_query(uint8_t *buf, unsigned int cap)
 	return 1;
 }
 
-int est_oflow_min_alt_apply(uint8_t len, const uint8_t *val)
+static const struct tune_f32_key tune_f32_keys[] =
 {
-	float	v;
+	TUNE_F32_KEY_DATA(-1.0f, 0.1f, TUNE_K_EST_RANGE_DELAY_S, range_delay_s),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K1_Q, s_kf.k1.q),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K1_R, s_kf.k1.r),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K2_Q_VEL, s_kf.k2.q_vel),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K2_Q_BIAS, s_kf.k2.q_bias),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K2_R, s_kf.k2.r_laser),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K3_Q_VEL, s_kf.k3.q_vel),
+	TUNE_F32_KEY_DATA(0.0f, 1.0e30f, TUNE_K_EST_K3_R, s_kf.k3.r_oflow),
+	TUNE_F32_KEY_DATA(0.02f, 1.0f, TUNE_K_EST_OFLOW_MIN_ALT, oflow_min_alt_m),
+};
 
-	if (0 != bttune_f32_decode(len, val, 0.02f, 1.0f, &v))
-	{
-		return -EINVAL;
-	}
-
-	oflow_min_alt_m = v;
-
-	return 0;
-}
-
-int est_oflow_min_alt_query(uint8_t *buf, unsigned int cap)
+static const struct tune_func_key tune_func_keys[] =
 {
-	return bttune_f32_encode(buf, cap, oflow_min_alt_m);
-}
+	TUNE_FUNC_KEY_DATA(TUNE_K_EST_OFLOW_RESET, est_oflow_reset_apply, est_oflow_reset_query),
+};
+
+const struct tune_tab est_tune_tab =
+{
+	.f32_key = tune_f32_keys, .f32_num = ARRAY_SIZE(tune_f32_keys),
+	.func_key = tune_func_keys, .func_num = ARRAY_SIZE(tune_func_keys),
+};

@@ -43,6 +43,7 @@
 #include "lib/biquad.h"
 #include "lib/pt2.h"
 #include "lib/btull/bttune.h"
+#include "lib/gadget/util.h"
 
 #if defined(CONFIG_IMU_PT2) || defined(CONFIG_IMU_BIQUAD)
 #define	IMU_NOTCH_CENTER_HZ		60.0f
@@ -343,64 +344,19 @@ uint8_t imu_fail_event_cnt(void)
 	return fail_count;
 }
 
-int imu_mahony_kp_apply(uint8_t len, const uint8_t *val)
+static const struct tune_f32_key tune_f32_keys[] =
 {
-	float	v;
+	TUNE_F32_KEY_DATA(-1.0f, 1.0e30f, TUNE_K_IMU_MAHONY_KP, mahony_kp),
+	TUNE_F32_KEY_DATA(-1.0f, 1.0e30f, TUNE_K_IMU_MAHONY_KI, mahony_ki),
+};
 
-	if (0 != bttune_f32_decode(len, val, -1.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	mahony_kp = v;
-
-	return 0;
-}
-
-int imu_mahony_kp_query(uint8_t *buf, unsigned int cap)
+static const struct tune_u8_key tune_u8_keys[] =
 {
-	return bttune_f32_encode(buf, cap, mahony_kp);
-}
+	TUNE_U8_KEY_DATA(0u, 1u, TUNE_K_IMU_PT2_BIQUAD_FILTER_EN, pt2_biquad_filter_en),
+};
 
-int imu_mahony_ki_apply(uint8_t len, const uint8_t *val)
+const struct tune_tab imu_tune_tab =
 {
-	float	v;
-
-	if (0 != bttune_f32_decode(len, val, -1.0f, 1.0e30f, &v))
-	{
-		return -EINVAL;
-	}
-
-	mahony_ki = v;
-
-	return 0;
-}
-
-int imu_mahony_ki_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, mahony_ki);
-}
-
-int imu_pt2_biquad_filter_en_apply(uint8_t len, const uint8_t *val)
-{
-	if (1u != len || 1u < val[0])
-	{
-		return -EINVAL;
-	}
-
-	pt2_biquad_filter_en = val[0];
-
-	return 0;
-}
-
-int imu_pt2_biquad_filter_en_query(uint8_t *buf, unsigned int cap)
-{
-	if (1u > cap)
-	{
-		return -EINVAL;
-	}
-
-	buf[0] = pt2_biquad_filter_en;
-
-	return 1;
-}
+	.f32_key = tune_f32_keys, .f32_num = ARRAY_SIZE(tune_f32_keys),
+	.u8_key = tune_u8_keys, .u8_num = ARRAY_SIZE(tune_u8_keys),
+};

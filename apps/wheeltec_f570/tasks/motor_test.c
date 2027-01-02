@@ -37,13 +37,13 @@
 #include "tick.h"
 #include "dev/esc.h"
 #include "lib/btull/bttune.h"
+#include "lib/gadget/util.h"
 #include "tasks/motor_test.h"
 #include "tasks/safety.h"
 
 #if defined(CONFIG_MOTOR_TEST)
 
 #define	MOTOR_TEST_THR_DEFAULT	100u
-#define	MOTOR_TEST_THR_CAP		500.0f
 #define	MOTOR_TEST_PERIOD_MS	5u
 #define	MOTOR_TEST_SEL_FR		0u
 #define	MOTOR_TEST_SEL_BR		1u
@@ -58,7 +58,7 @@ static uint32_t test_deadline;
 static uint8_t prev_en;
 static uint8_t stop_sent = 1u;
 
-int motor_test_en_apply(uint8_t len, const uint8_t *val)
+static int motor_test_en_apply(uint8_t len, const uint8_t *val)
 {
 	if ((1u != len) || (1u < val[0]))
 	{
@@ -71,16 +71,12 @@ int motor_test_en_apply(uint8_t len, const uint8_t *val)
 	}
 
 	test_en = val[0];
-
-	if (0u == test_en)
-	{
-		test_sel = MOTOR_TEST_SEL_STOP;
-	}
+	test_sel = MOTOR_TEST_SEL_STOP;
 
 	return 0;
 }
 
-int motor_test_en_query(uint8_t *buf, unsigned int cap)
+static int motor_test_en_query(uint8_t *buf, unsigned int cap)
 {
 	if (1u > cap)
 	{
@@ -90,74 +86,6 @@ int motor_test_en_query(uint8_t *buf, unsigned int cap)
 	buf[0] = test_en;
 
 	return 1;
-}
-
-int motor_test_sel_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0u == test_en)
-	{
-		return -EACCES;
-	}
-
-	if (0 != bttune_f32_decode(len, val, -1.0f, 5.0f, &v))
-	{
-		return -EINVAL;
-	}
-
-	if ((0.0f > v) || (4.0f < v))
-	{
-		return -EINVAL;
-	}
-
-	test_sel = (uint8_t)v;
-
-	return 0;
-}
-
-int motor_test_sel_query(uint8_t *buf, unsigned int cap)
-{
-	if (0u == test_en)
-	{
-		return bttune_f32_encode(buf, cap, 4.0f);
-	}
-
-	return bttune_f32_encode(buf, cap, (float)test_sel);
-}
-
-int motor_test_thr_apply(uint8_t len, const uint8_t *val)
-{
-	float	v;
-
-	if (0u == test_en)
-	{
-		return -EACCES;
-	}
-
-	if (0 != bttune_f32_decode(len, val, 0.0f, 2047.0f, &v))
-	{
-		return -EINVAL;
-	}
-
-	if (48.0f > v)
-	{
-		return -EINVAL;
-	}
-
-	if (MOTOR_TEST_THR_CAP < v)
-	{
-		v = MOTOR_TEST_THR_CAP;
-	}
-
-	test_thr = (uint16_t)v;
-
-	return 0;
-}
-
-int motor_test_thr_query(uint8_t *buf, unsigned int cap)
-{
-	return bttune_f32_encode(buf, cap, (float)test_thr);
 }
 
 void motor_test_init(void)
@@ -213,5 +141,27 @@ void motor_test_poll(const struct esc_desc *e)
 
 	(void)esc_write(e, fr, br, fl, bl);
 }
+
+static const struct tune_func_key tune_func_keys[] =
+{
+	TUNE_FUNC_KEY_DATA(TUNE_K_MOTOR_TEST_EN, motor_test_en_apply, motor_test_en_query),
+};
+
+static const struct tune_u8_key tune_u8_keys[] =
+{
+	TUNE_U8_KEY_DATA(0u, 4u, TUNE_K_MOTOR_TEST_SEL, test_sel),
+};
+
+static const struct tune_u16_key tune_u16_keys[] =
+{
+	TUNE_U16_KEY_DATA(48u, 500u, TUNE_K_MOTOR_TEST_THR, test_thr),
+};
+
+const struct tune_tab motor_test_tune_tab =
+{
+	.u8_key = tune_u8_keys, .u8_num = ARRAY_SIZE(tune_u8_keys),
+	.u16_key = tune_u16_keys, .u16_num = ARRAY_SIZE(tune_u16_keys),
+	.func_key = tune_func_keys, .func_num = ARRAY_SIZE(tune_func_keys),
+};
 
 #endif

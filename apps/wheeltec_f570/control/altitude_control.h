@@ -39,25 +39,8 @@
 
 void altitude_control_reset(void);
 float altitude_control_update(float climb_target_mps);
-int ctl_altitude_kp_apply(uint8_t len, const uint8_t *val);
-int ctl_altitude_kp_query(uint8_t *buf, unsigned int cap);
-int ctl_altitude_ki_apply(uint8_t len, const uint8_t *val);
-int ctl_altitude_ki_query(uint8_t *buf, unsigned int cap);
-int ctl_altitude_kd_apply(uint8_t len, const uint8_t *val);
-int ctl_altitude_kd_query(uint8_t *buf, unsigned int cap);
-int ctl_altitude_int_lmt_apply(uint8_t len, const uint8_t *val);
-int ctl_altitude_int_lmt_query(uint8_t *buf, unsigned int cap);
-int ctl_altitude_out_lmt_apply(uint8_t len, const uint8_t *val);
-int ctl_altitude_out_lmt_query(uint8_t *buf, unsigned int cap);
-int ctl_vz_kp_apply(uint8_t len, const uint8_t *val);
-int ctl_vz_kp_query(uint8_t *buf, unsigned int cap);
-int ctl_vz_ki_apply(uint8_t len, const uint8_t *val);
-int ctl_vz_ki_query(uint8_t *buf, unsigned int cap);
-int ctl_vz_kd_apply(uint8_t len, const uint8_t *val);
-int ctl_vz_kd_query(uint8_t *buf, unsigned int cap);
-int ctl_vz_int_lmt_apply(uint8_t len, const uint8_t *val);
-int ctl_vz_int_lmt_query(uint8_t *buf, unsigned int cap);
-int ctl_vz_out_lmt_apply(uint8_t len, const uint8_t *val);
-int ctl_vz_out_lmt_query(uint8_t *buf, unsigned int cap);
+
+struct tune_tab;
+extern const struct tune_tab	altitude_tune_tab;
 
 #endif	/*	__APPS_WHEELTEC_F570_CONTROL_ALTITUDE_CONTROL_HEADER__	*/

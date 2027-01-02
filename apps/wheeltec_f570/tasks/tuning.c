@@ -51,73 +51,27 @@
 
 static struct btproto	proto;
 
-static const struct tune_key_def key_tab[] =
+static const struct tune_tab *const tune_tabs[] =
 {
-	{ TUNE_K_TLM_MASK,					telemetry_mask_apply,			telemetry_mask_query },
-	{ TUNE_K_TLM_EN,					telemetry_en_apply,				telemetry_en_query },
-	{ TUNE_K_IMU_MAHONY_KP,				imu_mahony_kp_apply,			imu_mahony_kp_query },
-	{ TUNE_K_IMU_MAHONY_KI,				imu_mahony_ki_apply,			imu_mahony_ki_query },
-	{ TUNE_K_EST_RANGE_DELAY_S,			est_range_delay_apply,			est_range_delay_query },
-	{ TUNE_K_EST_K1_Q,					est_k1_q_apply,					est_k1_q_query },
-	{ TUNE_K_EST_K1_R,					est_k1_r_apply,					est_k1_r_query },
-	{ TUNE_K_EST_K2_Q_VEL,				est_k2_q_vel_apply,				est_k2_q_vel_query },
-	{ TUNE_K_EST_K2_Q_BIAS,				est_k2_q_bias_apply,			est_k2_q_bias_query },
-	{ TUNE_K_EST_K2_R,					est_k2_r_apply,					est_k2_r_query },
-	{ TUNE_K_EST_K3_Q_VEL,				est_k3_q_vel_apply,				est_k3_q_vel_query },
-	{ TUNE_K_EST_K3_R,					est_k3_r_apply,					est_k3_r_query },
-	{ TUNE_K_EST_OFLOW_RESET,			est_oflow_reset_apply,			est_oflow_reset_query },
-	{ TUNE_K_IMU_PT2_BIQUAD_FILTER_EN,	imu_pt2_biquad_filter_en_apply,	imu_pt2_biquad_filter_en_query },
-	{ TUNE_K_EST_OFLOW_MIN_ALT,			est_oflow_min_alt_apply,		est_oflow_min_alt_query },
-	{ TUNE_K_CTL_ROLL_RATE_KP,			ctl_roll_rate_kp_apply,			ctl_roll_rate_kp_query },
-	{ TUNE_K_CTL_ROLL_RATE_KI,			ctl_roll_rate_ki_apply,			ctl_roll_rate_ki_query },
-	{ TUNE_K_CTL_ROLL_RATE_KD,			ctl_roll_rate_kd_apply,			ctl_roll_rate_kd_query },
-	{ TUNE_K_CTL_ROLL_RATE_INT_LMT,		ctl_roll_rate_int_lmt_apply,	ctl_roll_rate_int_lmt_query },
-	{ TUNE_K_CTL_ROLL_RATE_OUT_LMT,		ctl_roll_rate_out_lmt_apply,	ctl_roll_rate_out_lmt_query },
-	{ TUNE_K_CTL_PITCH_RATE_KP,			ctl_pitch_rate_kp_apply,		ctl_pitch_rate_kp_query },
-	{ TUNE_K_CTL_PITCH_RATE_KI,			ctl_pitch_rate_ki_apply,		ctl_pitch_rate_ki_query },
-	{ TUNE_K_CTL_PITCH_RATE_KD,			ctl_pitch_rate_kd_apply,		ctl_pitch_rate_kd_query },
-	{ TUNE_K_CTL_PITCH_RATE_INT_LMT,	ctl_pitch_rate_int_lmt_apply,	ctl_pitch_rate_int_lmt_query },
-	{ TUNE_K_CTL_PITCH_RATE_OUT_LMT,	ctl_pitch_rate_out_lmt_apply,	ctl_pitch_rate_out_lmt_query },
-	{ TUNE_K_CTL_YAW_RATE_KP,			ctl_yaw_rate_kp_apply,			ctl_yaw_rate_kp_query },
-	{ TUNE_K_CTL_YAW_RATE_KI,			ctl_yaw_rate_ki_apply,			ctl_yaw_rate_ki_query },
-	{ TUNE_K_CTL_YAW_RATE_KD,			ctl_yaw_rate_kd_apply,			ctl_yaw_rate_kd_query },
-	{ TUNE_K_CTL_YAW_RATE_INT_LMT,		ctl_yaw_rate_int_lmt_apply,		ctl_yaw_rate_int_lmt_query },
-	{ TUNE_K_CTL_YAW_RATE_OUT_LMT,		ctl_yaw_rate_out_lmt_apply,		ctl_yaw_rate_out_lmt_query },
-	{ TUNE_K_CTL_ROLL_ANGLES_KP,		ctl_roll_angles_kp_apply,		ctl_roll_angles_kp_query },
-	{ TUNE_K_CTL_ROLL_ANGLES_KI,		ctl_roll_angles_ki_apply,		ctl_roll_angles_ki_query },
-	{ TUNE_K_CTL_ROLL_ANGLES_KD,		ctl_roll_angles_kd_apply,		ctl_roll_angles_kd_query },
-	{ TUNE_K_CTL_ROLL_ANGLES_INT_LMT,	ctl_roll_angles_int_lmt_apply,	ctl_roll_angles_int_lmt_query },
-	{ TUNE_K_CTL_ROLL_ANGLES_OUT_LMT,	ctl_roll_angles_out_lmt_apply,	ctl_roll_angles_out_lmt_query },
-	{ TUNE_K_CTL_PITCH_ANGLES_KP,		ctl_pitch_angles_kp_apply,		ctl_pitch_angles_kp_query },
-	{ TUNE_K_CTL_PITCH_ANGLES_KI,		ctl_pitch_angles_ki_apply,		ctl_pitch_angles_ki_query },
-	{ TUNE_K_CTL_PITCH_ANGLES_KD,		ctl_pitch_angles_kd_apply,		ctl_pitch_angles_kd_query },
-	{ TUNE_K_CTL_PITCH_ANGLES_INT_LMT,	ctl_pitch_angles_int_lmt_apply,	ctl_pitch_angles_int_lmt_query },
-	{ TUNE_K_CTL_PITCH_ANGLES_OUT_LMT,	ctl_pitch_angles_out_lmt_apply,	ctl_pitch_angles_out_lmt_query },
-	{ TUNE_K_CTL_ALTITUDE_KP,			ctl_altitude_kp_apply,			ctl_altitude_kp_query },
-	{ TUNE_K_CTL_ALTITUDE_KI,			ctl_altitude_ki_apply,			ctl_altitude_ki_query },
-	{ TUNE_K_CTL_ALTITUDE_KD,			ctl_altitude_kd_apply,			ctl_altitude_kd_query },
-	{ TUNE_K_CTL_ALTITUDE_INT_LMT,		ctl_altitude_int_lmt_apply,		ctl_altitude_int_lmt_query },
-	{ TUNE_K_CTL_ALTITUDE_OUT_LMT,		ctl_altitude_out_lmt_apply,		ctl_altitude_out_lmt_query },
-	{ TUNE_K_CTL_VZ_KP,					ctl_vz_kp_apply,				ctl_vz_kp_query },
-	{ TUNE_K_CTL_VZ_KI,					ctl_vz_ki_apply,				ctl_vz_ki_query },
-	{ TUNE_K_CTL_VZ_KD,					ctl_vz_kd_apply,				ctl_vz_kd_query },
-	{ TUNE_K_CTL_VZ_INT_LMT,			ctl_vz_int_lmt_apply,			ctl_vz_int_lmt_query },
-	{ TUNE_K_CTL_VZ_OUT_LMT,			ctl_vz_out_lmt_apply,			ctl_vz_out_lmt_query },
+	&telemetry_tune_tab,
+	&imu_tune_tab,
+	&est_tune_tab,
+	&attitude_tune_tab,
+	&altitude_tune_tab,
 #if defined(CONFIG_MOTOR_TEST)
-	{ TUNE_K_MOTOR_TEST_EN,				motor_test_en_apply,			motor_test_en_query },
-	{ TUNE_K_MOTOR_TEST_SEL,			motor_test_sel_apply,			motor_test_sel_query },
-	{ TUNE_K_MOTOR_TEST_THR,			motor_test_thr_apply,			motor_test_thr_query },
+	&motor_test_tune_tab,
 #endif
 };
+
 
 static void tune_set_handle(const struct btproto_rec *r, struct tty *bt)
 {
 	unsigned char	out[BTTUNE_OUT_MAX];
 	int				len;
 
-	(void)bttune_set_apply(r, key_tab, ARRAY_SIZE(key_tab));
+	(void)bttune_set_apply(r, tune_tabs, ARRAY_SIZE(tune_tabs));
 	(void)buzzer_play(BUZZ_TUNE);
-	len = bttune_set_ack_build(out, key_tab, ARRAY_SIZE(key_tab));
+	len = bttune_set_ack_build(out, tune_tabs, ARRAY_SIZE(tune_tabs));
 
 	if (0 < len)
 	{
@@ -131,7 +85,7 @@ static void tune_get_handle(const struct btproto_rec *r, struct tty *bt)
 	int				len;
 
 	(void)r;
-	len = bttune_get_ack_build(out, key_tab, ARRAY_SIZE(key_tab));
+	len = bttune_get_ack_build(out, tune_tabs, ARRAY_SIZE(tune_tabs));
 
 	if (0 < len)
 	{
